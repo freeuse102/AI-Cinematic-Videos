@@ -1,199 +1,259 @@
 {
-  "title": "How the Titanic Sank",
-  "subtitle": "The 160 Minutes That Shook the World · April 14–15, 1912",
-  "theme": "slate",
+  "title": "The Man Who Saved the World from Nuclear War (1983)",
+  "subtitle": "26 September 1983 · Stanislav Petrov & the 23-Minute Countdown",
+  "theme": "night",
   "resolution": [1280, 720],
   "fps": 24,
-  "voice": "en-US-ChristopherNeural",
-  "voice_rate": "-2%",
+  "voice": "hi-IN-MadhurNeural",
+  "voice_rate": "+6%",
   "voice_pitch": "+0Hz",
-  "lead_in_seconds": 0.4,
-  "lead_out_seconds": 0.6,
-  "transition_duration": 0.6,
+  "lead_in_seconds": 0.35,
+  "lead_out_seconds": 0.55,
+  "transition_duration": 0.55,
   "scenes": [
     {
-      "id": "scene_01_intro",
-      "chapter": "BELFAST · 1909–1912",
-      "badge": "ARCHIVE DOSSIER 01",
+      "id": "scene_01_hook",
+      "chapter": "26 SEPT 1983 · 12:15 AM · MOSCOW",
+      "badge": "RED ALERT · DEFCON",
       "visual_type": "photo_hero",
-      "narration": "In nineteen twelve, the RMS Titanic was hailed as the greatest feat of maritime engineering ever built. At eight hundred eighty-two feet long, she carried two thousand two hundred twenty-four souls across the Atlantic—and newspapers whispered a dangerous promise: she was practically unsinkable.",
-      "image_url": "https://upload.wikimedia.org/wikipedia/commons/e/e1/Titanic_under_construction.jpg",
-      "image_credit": "Wikimedia Commons · Public Domain (1912)",
+      "narration": "26 September 1983, raat ke theek 12:15 baje... Moscow ke bahar ek secret underground bunker mein achanak siren baj uthta hai! Computer screen par laal colour mein alert chamakta hai: America ne 5 nuclear missiles launch kar di hain.",
+      "spoken": "Chhabbees September, unnees sau tirasi, raat ke theek baaraah bajkar pandrah minute! Moscow ke bahar ek secret underground bunker mein achanak siren baj uthta hai. Computer screen par laal colour mein ek alert chamakta hai: America ne paanch nuclear missiles launch kar di hain!",
+      "image_url": "https://upload.wikimedia.org/wikipedia/commons/5/5c/Oscar-Zero_Missile_Alert_Facility_Minuteman_ICBM_Launch_Control_20100410.jpg",
+      "image_credit": "Wikimedia Commons · CC BY 2.0 (Launch Control Bunker)",
       "camera": {
         "movement": "zoom_in",
         "start_zoom": 1.0,
-        "end_zoom": 1.16
+        "end_zoom": 1.18
       },
       "kinetic_text": {
-        "kicker": "APRIL 1912",
-        "headline": "HOW THE TITANIC SANK",
-        "subtext": "882 FT · 46,328 GROSS TONS · 16 WATERTIGHT COMPARTMENTS",
+        "kicker": "26 SEPTEMBER 1983 · 00:15 AM",
+        "headline": "5 MISSILES INBOUND",
+        "subtext": "The Night One Man Stopped World War III",
         "style": "fade_up"
       },
       "transition": "dip_to_black"
     },
     {
-      "id": "scene_02_departure",
-      "chapter": "APRIL 10, 1912 · SOUTHAMPTON",
-      "badge": "MAIDEN VOYAGE",
+      "id": "scene_02_cold_war",
+      "chapter": "1983 · THE COLD WAR PEAK",
+      "badge": "GLOBAL STAKES",
       "visual_type": "photo_ken_burns",
-      "narration": "On April tenth, nineteen twelve, Titanic steamed out of Southampton bound for New York. She had sixteen watertight compartments designed to keep her afloat even if four of them flooded completely. On paper, the margin of safety looked unbreakable.",
-      "image_url": "https://upload.wikimedia.org/wikipedia/commons/f/fd/RMS_Titanic_3.jpg",
-      "image_credit": "Francis Godolphin Osbourne Stuart · Public Domain (1912)",
+      "narration": "Dosto, yeh koi normal raat nahi thi. 1983 mein poori duniya 2 superpower camps mein bati thi — America aur Soviet Union. Dono ke paas mila kar lagbhag 60,000 nuclear weapons taiyaar khade the. Ek galti, aur poori insaniyat khatam.",
+      "spoken": "Dosto, yeh koi normal raat nahi thi. Unnees sau tirasi mein poori duniya do superpower camps mein bati thi, America aur Soviet Union. Dono ke paas mila kar lagbhag saath hazaar nuclear weapons taiyaar khade the. Ek chhoti si galti, aur poori insaniyat raakh!",
+      "image_url": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9b/Cold_War_Map_1980.svg/1280px-Cold_War_Map_1980.svg.png",
+      "image_credit": "Wikimedia Commons · Cold War Alliances Map",
       "camera": {
         "movement": "pan_right",
-        "start_zoom": 1.08,
-        "end_zoom": 1.18
-      },
-      "kinetic_text": {
-        "kicker": "DESIGN MARGIN",
-        "stat": "4 / 16",
-        "stat_label": "COMPARTMENTS COULD FLOOD",
-        "subtext": "Bulkheads did not seal at the top—they ended at E Deck",
-        "style": "stamp"
-      },
-      "transition": "crossfade"
-    },
-    {
-      "id": "scene_03_warnings",
-      "chapter": "APRIL 14, 1912 · DAYTIME",
-      "badge": "ICE WARNINGS",
-      "visual_type": "photo_ken_burns",
-      "narration": "Throughout Sunday, April fourteenth, Captain Edward Smith received at least six wireless warnings of drifting pack ice and towering icebergs dead ahead. Yet Titanic maintained nearly full cruising speed of twenty-two knots in calm, moonless darkness—trusting lookouts without binoculars to spot danger in time.",
-      "image_url": "https://upload.wikimedia.org/wikipedia/commons/c/cd/Edward_J._Smith.jpg",
-      "image_credit": "The New York Times Archive · Public Domain (1912)",
-      "camera": {
-        "movement": "zoom_in",
-        "start_zoom": 1.02,
+        "start_zoom": 1.05,
         "end_zoom": 1.15
       },
       "kinetic_text": {
-        "kicker": "CRUISING SPEED",
-        "stat": "22.5 KTS",
-        "stat_label": "SIX ICE WARNINGS RECEIVED",
-        "subtext": "Flat calm sea · No moon · Freezing air (−2°C)",
-        "style": "slide_left"
-      },
-      "transition": "crossfade"
-    },
-    {
-      "id": "scene_04_collision",
-      "chapter": "11:40 PM · 41°43′N 49°56′W",
-      "badge": "FATAL IMPACT",
-      "visual_type": "photo_ken_burns",
-      "narration": "At eleven forty PM, lookout Frederick Fleet spotted a dark mass straight ahead and rang the bell three times. First Officer Murdoch ordered hard a-starboard and full astern. In thirty-seven agonizing seconds, the starboard bow brushed past the iceberg—popping steel rivets and opening narrow seams across six compartments, two more than Titanic could survive.",
-      "image_url": "https://upload.wikimedia.org/wikipedia/commons/5/5d/Titanic_iceberg.jpg",
-      "image_credit": "SS Prinz Adalbert Steward · Public Domain (April 15, 1912)",
-      "camera": {
-        "movement": "pan_left",
-        "start_zoom": 1.06,
-        "end_zoom": 1.18
-      },
-      "kinetic_text": {
-        "kicker": "11:40 PM · IMPACT",
-        "stat": "6 / 16",
-        "stat_label": "COMPARTMENTS BREACHED",
-        "subtext": "37 seconds from sighting to glancing collision",
+        "kicker": "NUCLEAR STOCKPILE · 1983",
+        "stat": "60,000+",
+        "stat_label": "ACTIVE WARHEADS WORLDWIDE",
+        "subtext": "Enough firepower to end human civilization in hours",
         "style": "stamp",
         "accent": "crimson"
       },
       "transition": "crossfade"
     },
     {
-      "id": "scene_05_timeline_chart",
-      "chapter": "11:40 PM – 2:20 AM · THE FLOODING",
-      "badge": "ENGINEERING ANALYSIS",
+      "id": "scene_03_kal007",
+      "chapter": "1 SEPT 1983 · 25 DAYS EARLIER",
+      "badge": "TENSION SPIKES",
+      "visual_type": "photo_ken_burns",
+      "narration": "Sirf 25 din pehle, 1 September 1983 ko, Soviet fighter jets ne civilian plane Korean Air Lines Flight 007 ko galti se spy plane samajh kar gira diya tha. 269 innocent logon ki jaan gayi — aur Cold War ubaal par tha.",
+      "spoken": "Sirf pachchees din pehle, ek September unnees sau tirasi ko, Soviet fighter jets ne ek civilian plane, Korean Air Lines Flight zero zero seven, ko galti se spy plane samajh kar gira diya tha. Do sau unhattar innocent logon ki jaan gayi, aur dono deshon mein jung ka mahaul bilkul ban chuka tha!",
+      "image_url": "https://upload.wikimedia.org/wikipedia/commons/e/e7/Boeing_747-2B5B%2C_Korean_Air_Lines_AN0600191.jpg",
+      "image_credit": "Wikimedia Commons · Korean Air Lines Boeing 747",
+      "camera": {
+        "movement": "pan_left",
+        "start_zoom": 1.06,
+        "end_zoom": 1.17
+      },
+      "kinetic_text": {
+        "kicker": "KAL 007 INCIDENT · SEPT 1",
+        "stat": "269",
+        "stat_label": "PASSENGERS & CREW KILLED",
+        "subtext": "25 days before the midnight alarm at Serpukhov-15",
+        "style": "slide_left",
+        "accent": "amber"
+      },
+      "transition": "crossfade"
+    },
+    {
+      "id": "scene_04_petrov",
+      "chapter": "SERPUKHOV-15 · SECRET BUNKER",
+      "badge": "DUTY OFFICER",
+      "visual_type": "photo_ken_burns",
+      "narration": "Us khaufnak raat, Moscow ke paas Serpukhov-15 command bunker ki zimmedari ek 44 saal ke officer par thi — Lt. Col. Stanislav Petrov. Asal mein woh us raat duty par hona bhi nahi chahiye the; woh bas ek colleague ki shift cover kar rahe the!",
+      "spoken": "Us khaufnak raat, Moscow ke paas Serpukhov pandrah command bunker ki zimmedari ek chawaalees saal ke engineer par thi, Lieutenant Colonel Stanislav Petrov. Hairaan karne wali baat yeh thi ki us raat unki duty bhi nahi thi! Woh sirf apne ek bimaar colleague ki jagah shift cover kar rahe the.",
+      "image_url": "https://upload.wikimedia.org/wikipedia/commons/6/67/Stanislaw-jewgrafowitsch-petrow-2016.jpg",
+      "image_credit": "Wikimedia Commons · CC BY-SA 4.0 (Stanislav Petrov)",
+      "camera": {
+        "movement": "zoom_in",
+        "start_zoom": 1.01,
+        "end_zoom": 1.10
+      },
+      "kinetic_text": {
+        "kicker": "SOVIET AIR DEFENCE",
+        "headline": "STANISLAV PETROV",
+        "subtext": "Age 44 · Engineer & Duty Officer · Not his scheduled shift",
+        "style": "fade_up",
+        "accent": "cyan"
+      },
+      "transition": "crossfade"
+    },
+    {
+      "id": "scene_05_alert_chart",
+      "chapter": "00:15 AM – 00:22 AM · OKO SYSTEM",
+      "badge": "LAUNCH WARNING",
       "visual_type": "chart_line",
-      "narration": "Because the watertight bulkheads were not capped at the ceiling, water spilled over the top of each wall like an ice cube tray filling row by row. As the bow sank heavier into the North Atlantic, the angle steepened past ten degrees—until the hull could no longer carry its own immense weight.",
-      "image_url": "https://upload.wikimedia.org/wikipedia/commons/5/5d/Titanic_side_plan_annotated_English.png",
-      "image_credit": "Engineering Journal (1911) · Wikimedia Commons · Public Domain",
+      "narration": "Pehle 1 missile ka alert aaya — status tha 'HIGH RELIABILITY'. Petrov ke paseene chhoot gaye. Agle hi kuch seconds mein screen par 2, phir 3, 4, aur 5 missiles dikhne lagi! Computer cheekh raha tha: yeh asli nuclear attack hai!",
+      "spoken": "Pehle ek missile ka alert aaya, status tha high reliability! Petrov ke paseene chhoot gaye. Agle hi kuch seconds mein screen par do, phir teen, chaar, aur paanch missiles dikhne lagi! Ab computer cheekh cheekh kar bol raha tha, yeh ek asli nuclear attack hai!",
+      "image_url": "https://upload.wikimedia.org/wikipedia/commons/1/12/Chernobyl-_Duga_radar_%2838155644344%29.jpg",
+      "image_credit": "Jorge Franganillo · CC BY 2.0 (Duga Radar)",
       "camera": {
         "movement": "zoom_out",
-        "start_zoom": 1.16,
-        "end_zoom": 1.04
+        "start_zoom": 1.14,
+        "end_zoom": 1.03
       },
       "chart": {
-        "title": "THE 160-MINUTE SINKING CURVE",
-        "subtitle": "Estimated cumulative bow tilt & immersion progression (April 14–15, 1912)",
-        "unit": "%",
+        "title": "OKO SATELLITE ALERT ESCALATION",
+        "subtitle": "Reported incoming US Minuteman ICBMs within minutes (26 Sept 1983)",
+        "color": "crimson",
+        "max_value": 6,
+        "y_ticks": [0, 1, 2, 3, 4, 5, 6],
+        "unit": "",
         "points": [
-          {"label": "11:40 PM", "value": 2, "note": "Impact"},
-          {"label": "12:15 AM", "value": 18, "note": "Distress calls"},
-          {"label": "12:45 AM", "value": 34, "note": "First boat lowered"},
-          {"label": "1:30 AM", "value": 58, "note": "Bow submerged"},
-          {"label": "2:05 AM", "value": 76, "note": "Final boats"},
-          {"label": "2:17 AM", "value": 92, "note": "Hull fractures"},
-          {"label": "2:20 AM", "value": 100, "note": "Stern disappears"}
+          {"label": "00:14 AM", "value": 0, "note": "Normal"},
+          {"label": "00:15 AM", "value": 1, "note": "1st ICBM"},
+          {"label": "00:17 AM", "value": 2, "note": "2nd Launch"},
+          {"label": "00:18 AM", "value": 3, "note": "3rd Launch"},
+          {"label": "00:20 AM", "value": 4, "note": "4th Launch"},
+          {"label": "00:22 AM", "value": 5, "note": "MAX ALERT"}
         ]
       },
       "transition": "crossfade"
     },
     {
-      "id": "scene_06_lifeboats_chart",
-      "chapter": "12:45 AM – 2:05 AM · EVACUATION",
-      "badge": "LIFEBOAT SHORTAGE",
-      "visual_type": "chart_bar",
-      "narration": "Worse still, Titanic carried only twenty lifeboats—enough for one thousand one hundred seventy-eight people, barely over half of everyone on board. Confusion and reluctance meant early boats launched half empty. In the end, only seven hundred ten people survived, leaving one thousand five hundred fourteen dead in minus-two-degree water.",
-      "image_url": "https://upload.wikimedia.org/wikipedia/commons/a/a2/Titanic_lifeboat.jpg",
-      "image_credit": "U.S. National Archives / Wikimedia Commons · Public Domain",
+      "id": "scene_06_protocol",
+      "chapter": "T-MINUS 20 MINUTES · IMPACT WINDOW",
+      "badge": "FATAL PROTOCOL",
+      "visual_type": "photo_ken_burns",
+      "narration": "America se Moscow tak ek ICBM ko pahunchne mein sirf 20 minute lagte hain. Soviet protocol seedha tha: alert aaye toh turant top generals ko report karo, aur woh poori taqat se retaliation launch kar denge. Faisla sirf ek insaan ke haath mein tha.",
+      "spoken": "America se Moscow tak ek nuclear missile ko pahunchne mein sirf bees minute lagte hain. Soviet protocol bilkul seedha tha: alert aaye toh turant upar ke generals ko report karo, aur woh badle mein apni poori nuclear fauj launch kar denge. Duniya ki kismat sirf ek insaan ke haath mein thi!",
+      "image_url": "https://upload.wikimedia.org/wikipedia/commons/f/f5/Minuteman_III_launch.jpg",
+      "image_credit": "US Air Force · Public Domain (Minuteman III ICBM)",
       "camera": {
         "movement": "pan_up",
-        "start_zoom": 1.06,
-        "end_zoom": 1.15
+        "start_zoom": 1.04,
+        "end_zoom": 1.18
+      },
+      "kinetic_text": {
+        "kicker": "TIME TO IMPACT",
+        "stat": "20 MIN",
+        "stat_label": "MISSILE FLIGHT WINDOW",
+        "subtext": "One phone call away from total nuclear retaliation",
+        "style": "stamp",
+        "accent": "crimson"
+      },
+      "transition": "crossfade"
+    },
+    {
+      "id": "scene_07_logic_chart",
+      "chapter": "PETROV'S GUT INSTINCT",
+      "badge": "CRITICAL ANALYSIS",
+      "visual_type": "chart_bar",
+      "narration": "Par Petrov ne achanak socha: agar America hamla karega, toh sirf 5 missiles kyun bhejega? Unke paas toh 23,000 se zyada warheads hain! Ek real attack mein sainkdon missiles aati. Aur ground radar? Bilkul khaali — zero missiles!",
+      "spoken": "Lekin tabhi Petrov ke dimaag mein ek sawaal aaya. Agar America sach mein hamla karega, toh sirf paanch missiles kyun bhejega? Unke paas toh teis hazaar se zyada warheads the! Aur sabse badi baat, ground radar bilkul khaali tha, zero missiles!",
+      "image_url": "https://upload.wikimedia.org/wikipedia/commons/a/ae/DUGA_Radar_Array_near_Chernobyl%2C_Ukraine_2014.jpg",
+      "image_credit": "Wikimedia Commons · Duga-1 Over-the-Horizon Radar",
+      "camera": {
+        "movement": "zoom_in",
+        "start_zoom": 1.02,
+        "end_zoom": 1.12
       },
       "chart": {
-        "title": "SOULS ABOARD VS. SURVIVAL REALITY",
-        "subtitle": "Why outdated 1894 maritime rules sealed 1,514 fates",
-        "max_value": 2400,
+        "title": "WHY PETROV DOUBTED THE COMPUTER",
+        "subtitle": "5 alerted missiles made zero military sense during a full first strike",
+        "max_value": 40000,
         "bars": [
-          {"label": "Total Aboard", "value": 2224, "color": "amber", "note": "Passengers & Crew"},
-          {"label": "Lifeboat Capacity", "value": 1178, "color": "slate", "note": "20 boats total (53%)"},
-          {"label": "Survivors Rescued", "value": 710, "color": "teal", "note": "Picked up by Carpathia"},
-          {"label": "Lives Lost", "value": 1514, "color": "crimson", "note": "Mostly hypothermia"}
+          {"label": "USSR Arsenal (1983)", "value": 35800, "color": "crimson", "note": "Retaliation threat"},
+          {"label": "US Arsenal (1983)", "value": 23300, "color": "cyan", "note": "Estimated warheads"},
+          {"label": "Oko Satellite Alert", "value": 5, "color": "amber", "note": "Too small to strike"},
+          {"label": "Ground Radar Hits", "value": 0, "color": "slate", "note": "Nothing detected"}
         ]
       },
       "transition": "crossfade"
     },
     {
-      "id": "scene_07_breakup",
-      "chapter": "2:17 AM – 2:20 AM · FINAL MINUTES",
-      "badge": "DISINTEGRATION",
+      "id": "scene_08_silence",
+      "chapter": "00:22 AM – 00:45 AM · THE WAIT",
+      "badge": "23 MINUTES",
       "visual_type": "photo_ken_burns",
-      "narration": "At two seventeen AM, the lights flickered and died. The immense leverage of the flooded bow lifted the stern skyward until the steel hull fractured amidships near the third funnel. Three minutes later, at two twenty AM, the stern slipped silently beneath the Atlantic—less than three hours after striking the ice.",
-      "image_url": "https://upload.wikimedia.org/wikipedia/commons/6/6e/St%C3%B6wer_Titanic.jpg",
-      "image_credit": "Willy Stöwer · Die Gartenlaube · Public Domain (1912)",
+      "narration": "Socho us pressure ke baare mein... agar woh galat hue toh? Petrov ne hotline uthayi aur kaha — 'Yeh FALSE ALARM hai.' Agle 23 minute poora bunker sannate mein tha. Har second kisi yug jaisa laga... aur phir, koi blast nahi hua.",
+      "spoken": "Socho us pressure ke baare mein! Agar Petrov galat hue toh? Unhone kaanpte haathon se hotline uthayi aur kaha, yeh ek false alarm hai! Agle teis minute poora bunker sannate mein dooba raha. Har ek second kisi yug jaisa laga... aur phir... kuch bhi nahi hua!",
+      "image_url": "https://upload.wikimedia.org/wikipedia/commons/5/5d/Castle_Bravo_Blast.jpg",
+      "image_credit": "US Department of Energy · Public Domain",
       "camera": {
         "movement": "zoom_in",
         "start_zoom": 1.0,
-        "end_zoom": 1.2
+        "end_zoom": 1.20
       },
       "kinetic_text": {
-        "kicker": "2:20 AM · APRIL 15, 1912",
-        "stat": "2H 40M",
-        "stat_label": "FROM IMPACT TO ABYSS",
-        "subtext": "Rested 12,500 ft below · Undiscovered for 73 years",
-        "style": "stamp"
+        "kicker": "THE LONGEST WAIT",
+        "stat": "23 MIN",
+        "stat_label": "OF ABSOLUTE SILENCE",
+        "subtext": "No explosions · No incoming warheads · World survived",
+        "style": "stamp",
+        "accent": "amber"
       },
       "transition": "dip_to_black"
     },
     {
-      "id": "scene_08_legacy",
-      "chapter": "APRIL 16, 1912 · THE AFTERMATH",
-      "badge": "MARITIME LAW",
+      "id": "scene_09_twist",
+      "chapter": "THE INVESTIGATION · SHOCKING TWIST",
+      "badge": "TRUE CAUSE",
       "visual_type": "photo_ken_burns",
-      "narration": "The morning headlines stunned the globe. Out of the tragedy came the International Convention for the Safety of Life at Sea—mandating enough lifeboats for every person aboard, twenty-four-hour radio watches, and the International Ice Patrol. Over a century later, Titanic remains a timeless warning against hubris.",
-      "image_url": "https://upload.wikimedia.org/wikipedia/commons/0/04/Titanic-NYT.jpg",
-      "image_credit": "The New York Times · Public Domain (April 16, 1912)",
+      "narration": "Baad ki jaanch mein ek shocking sach samne aaya! Koi missile launch nahi hui thi. Us raat sooraj ki roshni ek rare angle par unche baadlon se takra rahi thi — aur Soviet Oko satellite ne usi glare ko rocket ki aag samajh liya tha!",
+      "spoken": "Baad ki jaanch mein ek aisa sach samne aaya jisne sabke hosh uda diye! Koi missile launch hui hi nahi thi. Us raat sooraj ki roshni ek ajeeb angle par unche baadlon se takra rahi thi, aur Soviet satellite ne usi reflection ko nuclear missile ki aag samajh liya tha!",
+      "image_url": "https://upload.wikimedia.org/wikipedia/commons/3/37/A_colorful_view_of_airglow_layers_at_Earth%27s_horizon.jpg",
+      "image_credit": "NASA STS-122 · Public Domain (Orbital Atmosphere)",
+      "camera": {
+        "movement": "pan_right",
+        "start_zoom": 1.04,
+        "end_zoom": 1.16
+      },
+      "kinetic_text": {
+        "kicker": "FALSE ALARM ROOT CAUSE",
+        "headline": "SUNLIGHT ON CLOUDS",
+        "subtext": "Rare Molniya-orbit reflection fooled satellite sensors",
+        "style": "fade_up",
+        "accent": "cyan"
+      },
+      "transition": "crossfade"
+    },
+    {
+      "id": "scene_10_legacy",
+      "chapter": "1983 – 2017 · LEGACY",
+      "badge": "THE HERO",
+      "visual_type": "photo_ken_burns",
+      "narration": "Iske badle Petrov ko koi medal nahi mila — ulta paperwork mistake par daant padi, aur poori ghatna 15 saal tak secret rahi! 2017 mein woh is duniya se chale gaye, par aaj unhe ek hi naam se yaad rakha jaata hai: The Man Who Saved the World.",
+      "spoken": "Aur iske badle kya unhe koi medal mila? Nahi! Ulta logbook sahi se na bharne par unhe daant padi, aur yeh poori kahani pandrah saal tak secret rakhi gayi. Do hazaar satrah mein woh guzar gaye, par aaj poori duniya Stanislav Petrov ko ek hi naam se jaanti hai: The Man Who Saved the World!",
+      "image_url": "https://upload.wikimedia.org/wikipedia/commons/6/6a/Stanislav_Petrov_memorial_stone.jpg",
+      "image_credit": "Wikimedia Commons · Public Domain (Petrov Memorial, Warsaw)",
       "camera": {
         "movement": "zoom_out",
-        "start_zoom": 1.15,
+        "start_zoom": 1.14,
         "end_zoom": 1.02
       },
       "kinetic_text": {
-        "kicker": "LEGACY OF 1912",
-        "headline": "SOLAS 1914",
-        "subtext": "100% lifeboat capacity · 24/7 radio watch · Ice Patrol",
-        "style": "fade_up"
+        "kicker": "STANISLAV PETROV (1939–2017)",
+        "headline": "ONE HUMAN CHOICE",
+        "subtext": "15 years classified · Remembered forever across the globe",
+        "style": "fade_up",
+        "accent": "amber"
       },
       "transition": "dip_to_black"
     }

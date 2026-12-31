@@ -406,6 +406,13 @@ FALLBACK_VOICES = [
     "en-US-AriaNeural",
 ]
 
+FALLBACK_VOICES_IN = [
+    "hi-IN-MadhurNeural",
+    "en-IN-PrabhatNeural",
+    "hi-IN-SwaraNeural",
+    "en-IN-NeerjaNeural",
+]
+
 
 def generate_tts(
     text: str,
@@ -436,13 +443,16 @@ def generate_tts(
         )
         return mp3_path, dur, words
 
+    # Pick locale-matched fallback voices so Indian/Hinglish videos stay consistent
+    fb_pool = FALLBACK_VOICES_IN if voice.startswith(("hi-", "en-IN")) else FALLBACK_VOICES
+
     # Try requested voice first, then reliable fallback voices if edge-tts drops (e.g. code 1006)
     candidates: List[Tuple[str, str, str]] = [
         (voice, rate, pitch),
         (voice, "+0%", "+0Hz"),
         (voice, rate, pitch),
     ]
-    for fb in FALLBACK_VOICES:
+    for fb in fb_pool:
         if fb != voice:
             candidates.append((fb, "+0%", "+0Hz"))
 
@@ -1093,16 +1103,33 @@ def draw_line_chart(
     ph = max(1, py1 - py0)
 
     vals = [float(p.get("value", 0)) for p in points]
-    vmax = max(100.0, max(vals))
     unit = str(chart.get("unit", ""))
+    if chart.get("max_value") is not None:
+        vmax = max(1.0, float(chart["max_value"]))
+    elif unit == "%":
+        vmax = max(100.0, max(vals))
+    else:
+        vmax = max(1.0, max(vals) * 1.15)
+    line_col_key = CHART_COLOR_KEYS.get(str(chart.get("color", "amber")).lower(), "accent")
+    line_col = theme[line_col_key]
+    y_steps = chart.get("y_ticks") or [0, 25, 50, 75, 100]
 
     # Horizontal gridlines & Y ticks
-    for pct in (0, 25, 50, 75, 100):
-        gy = int(py1 - (pct / 100.0) * ph)
-        draw.line([(px0, gy), (px1, gy)], fill=rgba(theme["subtle_grid"], 0.85 * alpha), width=1)
-        tick_str = f"{int(round(vmax * pct / 100.0))}{unit}"
-        tw, th = text_size(draw, tick_str, flabel)
-        draw.text((px0 - tw - int(12 * s), gy - th // 2), tick_str, font=flabel, fill=rgba(theme["muted"], 0.85 * alpha))
+    if chart.get("y_ticks"):
+        for val_tick in y_steps:
+            frac_y = clamp(float(val_tick) / vmax)
+            gy = int(py1 - frac_y * ph)
+            draw.line([(px0, gy), (px1, gy)], fill=rgba(theme["subtle_grid"], 0.85 * alpha), width=1)
+            tick_str = f"{int(val_tick) if float(val_tick).is_integer() else val_tick}{unit}"
+            tw, th = text_size(draw, tick_str, flabel)
+            draw.text((px0 - tw - int(12 * s), gy - th // 2), tick_str, font=flabel, fill=rgba(theme["muted"], 0.85 * alpha))
+    else:
+        for pct in (0, 25, 50, 75, 100):
+            gy = int(py1 - (pct / 100.0) * ph)
+            draw.line([(px0, gy), (px1, gy)], fill=rgba(theme["subtle_grid"], 0.85 * alpha), width=1)
+            tick_str = f"{int(round(vmax * pct / 100.0))}{unit}"
+            tw, th = text_size(draw, tick_str, flabel)
+            draw.text((px0 - tw - int(12 * s), gy - th // 2), tick_str, font=flabel, fill=rgba(theme["muted"], 0.85 * alpha))
 
     # Compute screen coordinates
     coords: List[Tuple[float, float]] = []
@@ -1127,10 +1154,10 @@ def draw_line_chart(
     if len(visible_pts) >= 2:
         # Soft filled area under curve
         poly = [(visible_pts[0][0], py1)] + visible_pts + [(visible_pts[-1][0], py1)]
-        draw.polygon(poly, fill=rgba(theme["accent"], 0.14 * alpha))
+        draw.polygon(poly, fill=rgba(line_col, 0.16 * alpha))
         # Glow stroke + main stroke
-        draw.line(visible_pts, fill=rgba(theme["accent"], 0.35 * alpha), width=max(5, int(10 * s)), joint="curve")
-        draw.line(visible_pts, fill=rgba(theme["accent"], 0.98 * alpha), width=max(2, int(4 * s)), joint="curve")
+        draw.line(visible_pts, fill=rgba(line_col, 0.35 * alpha), width=max(5, int(10 * s)), joint="curve")
+        draw.line(visible_pts, fill=rgba(line_col, 0.98 * alpha), width=max(2, int(4 * s)), joint="curve")
 
     # Milestone nodes & X-axis labels
     for i, (pt, (cx, cy)) in enumerate(zip(points, coords)):
@@ -1141,15 +1168,20 @@ def draw_line_chart(
         node_p = clamp((exact_idx - i + 0.15) / 0.25)
         if node_p > 0.01:
             r = int((5 + 2 * (1.0 - node_p)) * s)
-            col = theme["danger"] if i == len(points) - 1 else theme["accent"]
+            col = theme["danger"] if i == len(points) - 1 else line_col
             draw.ellipse([cx - r - 2, cy - r - 2, cx + r + 2, cy + r + 2], fill=rgba(theme["panel"], alpha))
             draw.ellipse([cx - r, cy - r, cx + r, cy + r], fill=rgba(col, node_p * alpha))
             note = str(pt.get("note", ""))
             if note:
                 nw, nh = text_size(draw, note, fnote)
-                ny = cy - nh - int(14 * s) if cy - nh - int(18 * s) > py0 else cy + int(14 * s)
+                ny = cy - nh - int(24 * s) if cy - nh - int(28 * s) > py0 else cy + int(16 * s)
                 nx = clamp(cx - nw / 2, px0 + 4, px1 - nw - 4)
-                draw.text((nx, ny), note, font=fnote, fill=rgba(theme["ink"], 0.92 * node_p * alpha))
+                draw.rounded_rectangle(
+                    [nx - int(5 * s), ny - int(3 * s), nx + nw + int(5 * s), ny + nh + int(3 * s)],
+                    radius=int(3 * s),
+                    fill=rgba(theme["panel"], 0.85 * node_p * alpha),
+                )
+                draw.text((nx, ny), note, font=fnote, fill=rgba(theme["ink"], 0.95 * node_p * alpha))
 
 
 def draw_bar_chart(
@@ -1458,10 +1490,11 @@ def prepare_scenes(
         narration = str(sc.get("narration", "")).strip()
         if not narration:
             raise ValueError(f"Scene '{sid}' is missing narration text")
+        spoken = str(sc.get("spoken", "")).strip() or narration
 
         print(f"[{idx + 1}/{len(scenes_raw)}] Preparing {sid}...")
         audio_path, audio_dur, word_timings = generate_tts(
-            text=narration,
+            text=spoken,
             voice=voice,
             rate=voice_rate,
             pitch=voice_pitch,
