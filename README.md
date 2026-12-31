@@ -1,48 +1,36 @@
-# AI-Cinematic-Videos (Zero-API Documentary Generator)
+# AI-Cinematic-Videos
 
-A **Zero-API** programmatic documentary video engine inspired by [Moh4696/cinematic-skill](https://github.com/Moh4696/cinematic-skill).
+Programmatic, fast-paced documentary video generator powered by **Google Gemini Expressive TTS** (`google-genai` SDK), **rapid micro-cut visual layouts**, a **dynamic theme engine**, and **procedural royalty-free SFX & ambient soundscapes**.
 
-**No external LLM API keys** (OpenAI, Gemini, Anthropic, etc.) are used inside the Python renderer. Antigravity (or you) writes `script.json` directly, pushes it to `main`, and GitHub Actions automatically renders a finished MP4 documentary and publishes it as a downloadable **GitHub Release** for your phone or desktop.
-
-## Architecture
+## Pipeline
 
 | File | Role |
 | --- | --- |
-| `script.json` | Documentary data: title, theme, voice, narration per scene, visual cues, animated chart data, camera moves, and Wikimedia Commons public-domain URLs. |
-| `render_video.py` | Local Python engine using `edge-tts` (free voiceover + word timings), `Pillow`, `NumPy`, `MoviePy` (v1/v2 compatible), and `FFmpeg` to render `output.mp4`. |
-| `.github/workflows/auto_render.yml` | Runs automatically whenever `script.json` is pushed to `main` (or manually via `workflow_dispatch`), renders `output.mp4`, and publishes a new GitHub Release via `softprops/action-gh-release@v2`. |
-| `requirements.txt` | Python dependencies (`edge-tts`, `moviepy`, `Pillow`, `numpy`). |
+| `script.json` | Documentary blueprint: `theme` block, `voice` (`Charon`/`Fenrir`), per-scene `voice_direction`, inline emotional cues (`[sigh]`, `[gasp]`, `[chuckle]`, `[short pause]`), Hinglish narration, and rapid 2.5–4s `beats`. |
+| `render_video.py` | Renders expressive narration with `gemini-3.8-flash-tts` (fallback `gemini-3.8-flash-lite-tts`), synthesizes procedural SFX (`whoosh`, `tick`, `boom`) and dark ambient drone via `numpy`/`scipy`, and builds `output.mp4` via `Pillow`, `MoviePy`, and `FFmpeg`. |
+| `.github/workflows/auto_render.yml` | Auto-triggers on pushes to `main` updating `script.json`, `render_video.py`, or `requirements.txt`. Reads `GEMINI_API_KEY` from GitHub Secrets, renders `output.mp4`, and publishes a downloadable **GitHub Release**. |
+| `requirements.txt` | `google-genai>=3.8.0`, `moviepy>=2.0.0`, `Pillow>=10.0.0`, `numpy>=1.24.0`, `scipy>=1.11.0`. |
 
-## Sample Included
+## Visual Features
 
-- **How the Titanic Sank** — 8-scene archival documentary featuring:
-  - Public-domain Wikimedia Commons photographs & 1911 engineering side plan
-  - Smooth Ken Burns pan/zoom camera movements
-  - Hero title card & kinetic stat callout cards with animated count-up
-  - Animated **160-Minute Sinking Curve** (`chart_line`)
-  - Animated **Souls Aboard vs. Survival Reality** bar comparison (`chart_bar`)
-  - Synced word-highlighted captions and `crossfade` / `dip_to_black` transitions
-  - Procedural dark-gradient + animated typography fallback whenever an image fails to download
-
-## Supported Options in `script.json`
-
-- **Themes**: `slate` (default), `night`, `charcoal`, `blueprint`
-- **Resolutions**: `[1280, 720]` (720p, default) or `[1920, 1080]` (1080p)
-- **Visual types**: `photo_hero`, `photo_ken_burns`, `chart_line`, `chart_bar`
-- **Camera movements**: `zoom_in`, `zoom_out`, `pan_left`, `pan_right`, `pan_up`, `pan_down`, `drift_in`
-- **Transitions**: `crossfade`, `dip_to_black`
-- **Kinetic card accents**: `amber`, `teal`, `crimson`, `slate`
+- **Dynamic Theme Engine**: Configure `primary_bg`, `secondary_bg`, `accent_color`, `secondary_color`, `bg_pattern` (`radar_grid`, `film_grain`, `floating_particles`, `blueprint_lines`), and `transition_style` (`whip_pan`, `zoom_punch`, `slide_cut`, `flash`).
+- **Fast-Paced Micro-Cut Layouts (2.5–4s per beat)**:
+  - `full_image_zoom` — Punchy Ken Burns motion with tactical corner reticles & hero title scrims.
+  - `split_screen` — Framed archival image on left/right with stacked animated keywords on the opposite half.
+  - `stat_counter` — Giant glowing pulsing counter with animated numeric count-up.
+  - `evidence_card` — Classified dossier card with animated multi-line marker highlight sweep.
+- **Procedural Audio Engine**: 44.1 kHz stereo WAV synthesis mixing a low ambient suspense drone (~11% volume) + periodic sonar pings, transition whooshes, stat ticks, and cinematic sub-booms cleanly beneath the Gemini voiceover.
 
 ## Run Locally
 
 ```bash
 pip install -r requirements.txt
-# Ensure ffmpeg is installed (e.g. sudo apt-get install -y ffmpeg)
+export GEMINI_API_KEY="your-key"
 python render_video.py --script script.json --output output.mp4
 ```
 
-Optional flags:
+For quick offline visual QA without spending API calls:
 
 ```bash
-python render_video.py --resolution 1080p --fps 30 --preview-frames preview_frames/
+python render_video.py --script script.json --output preview.mp4 --mock-audio --preview-frames preview_frames/
 ```

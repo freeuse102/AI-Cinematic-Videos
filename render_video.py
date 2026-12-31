@@ -1,19 +1,24 @@
 #!/usr/bin/env python3
 """
-Zero-API Programmatic Documentary Video Engine
-Inspired by Moh4696/cinematic-skill.
-
-Reads a local `script.json` (no LLM API keys required), synthesizes realistic
-narration with `edge-tts`, downloads public-domain archival imagery with a
-cinematic dark-gradient + animated typography fallback, and renders smooth
-Ken Burns camera moves, animated charts, kinetic callouts, synced captions,
-and transitions to `output.mp4` using Pillow, NumPy, MoviePy, and FFmpeg.
+Studio-Grade Documentary Video Engine
+-------------------------------------
+- Expressive human voiceover via Google Gemini TTS (`google-genai` SDK,
+  `gemini-3.8-flash-tts` with fallback to `gemini-3.8-flash-lite-tts`),
+  supporting scene-level `voice_direction` and inline emotional tags
+  (`[sigh]`, `[gasp]`, `[chuckle]`, `[short pause]`).
+- Dynamic Visual Theme Engine (`primary_bg`, `accent_color`, `secondary_color`,
+  `bg_pattern`, `transition_style`) so every documentary feels unique.
+- Fast-paced micro-cuts (2.5–4.0s per visual beat) alternating between
+  `full_image_zoom`, `split_screen`, `stat_counter`, and `evidence_card`
+  (plus animated `chart_line` / `chart_bar` support).
+- Procedural royalty-free SFX & dark ambient drone bed synthesized with
+  NumPy + SciPy and mixed under the narration.
 """
 
 from __future__ import annotations
 
 import argparse
-import asyncio
+import base64
 import hashlib
 import io
 import json
@@ -21,125 +26,207 @@ import math
 import os
 import re
 import subprocess
-import sys
 import time
 import urllib.error
 import urllib.request
+import wave
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageFont, ImageOps
+from scipy import signal
 
-# ---------------------------------------------------------------------------
-# MoviePy v1 / v2 compatibility layer
-# ---------------------------------------------------------------------------
+# MoviePy v1 / v2 compatibility
 try:
-    from moviepy import AudioFileClip, CompositeAudioClip, VideoClip
+    from moviepy import AudioFileClip, VideoClip
 
     MOVIEPY_V2 = True
-except ImportError:  # pragma: no cover - fallback for MoviePy 1.x
-    from moviepy.editor import AudioFileClip, CompositeAudioClip, VideoClip  # type: ignore
+except ImportError:  # pragma: no cover
+    from moviepy.editor import AudioFileClip, VideoClip  # type: ignore
 
     MOVIEPY_V2 = False
-
-
-def set_clip_start(clip: Any, start: float) -> Any:
-    return clip.with_start(start) if MOVIEPY_V2 else clip.set_start(start)
 
 
 def set_clip_audio(clip: Any, audio: Any) -> Any:
     return clip.with_audio(audio) if MOVIEPY_V2 else clip.set_audio(audio)
 
 
-# ---------------------------------------------------------------------------
-# Themes (inspired by Moh4696/cinematic-skill looks)
-# ---------------------------------------------------------------------------
-THEMES: Dict[str, Dict[str, Tuple[int, int, int]]] = {
-    "slate": {
-        "bg_top": (12, 17, 25),
-        "bg_bottom": (24, 34, 48),
-        "panel": (13, 19, 28),
-        "panel_border": (78, 96, 120),
-        "accent": (226, 180, 90),     # archival warm amber
-        "secondary": (87, 167, 169),  # muted Atlantic teal
-        "danger": (209, 82, 75),      # signal crimson
-        "muted": (140, 154, 173),
-        "ink": (242, 237, 228),       # warm ivory text
-        "subtle_grid": (38, 51, 70),
-    },
-    "night": {
-        "bg_top": (7, 11, 20),
-        "bg_bottom": (18, 28, 46),
-        "panel": (9, 15, 28),
-        "panel_border": (60, 88, 128),
-        "accent": (91, 192, 235),
-        "secondary": (140, 214, 163),
-        "danger": (235, 94, 85),
-        "muted": (135, 152, 178),
-        "ink": (238, 244, 250),
-        "subtle_grid": (26, 42, 68),
-    },
-    "charcoal": {
-        "bg_top": (16, 16, 18),
-        "bg_bottom": (34, 33, 36),
-        "panel": (18, 18, 21),
-        "panel_border": (84, 82, 88),
-        "accent": (217, 178, 111),
-        "secondary": (130, 170, 190),
-        "danger": (205, 86, 78),
-        "muted": (150, 148, 144),
-        "ink": (244, 241, 236),
-        "subtle_grid": (46, 45, 50),
-    },
-    "blueprint": {
-        "bg_top": (9, 25, 47),
-        "bg_bottom": (17, 41, 74),
-        "panel": (8, 22, 42),
-        "panel_border": (76, 134, 196),
-        "accent": (100, 210, 255),
-        "secondary": (246, 199, 104),
-        "danger": (232, 93, 93),
-        "muted": (136, 170, 206),
-        "ink": (236, 244, 252),
-        "subtle_grid": (27, 57, 96),
-    },
-}
-
-CHART_COLOR_KEYS = {
-    "amber": "accent",
-    "gold": "accent",
-    "teal": "secondary",
-    "cyan": "secondary",
-    "crimson": "danger",
-    "red": "danger",
-    "slate": "muted",
-    "muted": "muted",
-}
-
 USER_AGENT = (
-    "AICinematicVideosBot/1.0 "
+    "AICinematicVideosBot/2.0 "
     "(https://github.com/freeuse102/AI-Cinematic-Videos; documentary renderer)"
 )
+AUDIO_SR = 44100
+
+
+# ---------------------------------------------------------------------------
+# Presets & Dynamic Theme Engine
+# ---------------------------------------------------------------------------
+THEME_PRESETS: Dict[str, Dict[str, Any]] = {
+    "slate": {
+        "primary_bg": "#0C1119",
+        "secondary_bg": "#182230",
+        "panel_color": "#0E1520",
+        "accent_color": "#E2B45A",
+        "secondary_color": "#57A7A9",
+        "danger_color": "#E0524B",
+        "ink_color": "#F2EDE4",
+        "muted_color": "#9BA5B4",
+        "bg_pattern": "film_grain",
+        "transition_style": "zoom_punch",
+    },
+    "night": {
+        "primary_bg": "#070B14",
+        "secondary_bg": "#121C2E",
+        "panel_color": "#0A1120",
+        "accent_color": "#00D4FF",
+        "secondary_color": "#FF5E3A",
+        "danger_color": "#FF453A",
+        "ink_color": "#EEF4FA",
+        "muted_color": "#8FA3BD",
+        "bg_pattern": "radar_grid",
+        "transition_style": "whip_pan",
+    },
+    "blueprint": {
+        "primary_bg": "#07162B",
+        "secondary_bg": "#102849",
+        "panel_color": "#081C35",
+        "accent_color": "#5BD2FF",
+        "secondary_color": "#F6C768",
+        "danger_color": "#F0645C",
+        "ink_color": "#ECF4FC",
+        "muted_color": "#8FB2D4",
+        "bg_pattern": "blueprint_lines",
+        "transition_style": "slide_cut",
+    },
+    "charcoal": {
+        "primary_bg": "#101012",
+        "secondary_bg": "#212024",
+        "panel_color": "#141417",
+        "accent_color": "#E2B86B",
+        "secondary_color": "#7AB0C4",
+        "danger_color": "#DC5A52",
+        "ink_color": "#F4F1EC",
+        "muted_color": "#9D9A94",
+        "bg_pattern": "floating_particles",
+        "transition_style": "flash",
+    },
+}
+
+
+def hex_to_rgb(value: Any, fallback: Tuple[int, int, int]) -> Tuple[int, int, int]:
+    if isinstance(value, (list, tuple)) and len(value) == 3:
+        return (int(value[0]), int(value[1]), int(value[2]))
+    if isinstance(value, str):
+        s = value.strip().lstrip("#")
+        if len(s) == 6:
+            try:
+                return (int(s[0:2], 16), int(s[2:4], 16), int(s[4:6], 16))
+            except ValueError:
+                pass
+    return fallback
+
+
+def mix_rgb(a: Tuple[int, int, int], b: Tuple[int, int, int], t: float) -> Tuple[int, int, int]:
+    t = clamp(t)
+    return (
+        int(round(a[0] * (1.0 - t) + b[0] * t)),
+        int(round(a[1] * (1.0 - t) + b[1] * t)),
+        int(round(a[2] * (1.0 - t) + b[2] * t)),
+    )
+
+
+@dataclass
+class Theme:
+    primary_bg: Tuple[int, int, int]
+    secondary_bg: Tuple[int, int, int]
+    panel: Tuple[int, int, int]
+    panel_border: Tuple[int, int, int]
+    accent: Tuple[int, int, int]
+    secondary: Tuple[int, int, int]
+    danger: Tuple[int, int, int]
+    ink: Tuple[int, int, int]
+    muted: Tuple[int, int, int]
+    bg_pattern: str
+    transition_style: str
+
+    def color(self, key: Optional[str]) -> Tuple[int, int, int]:
+        k = (key or "accent").lower()
+        if k in ("secondary", "coral", "orange", "teal"):
+            return self.secondary
+        if k in ("danger", "crimson", "red", "alert"):
+            return self.danger
+        if k in ("muted", "slate", "gray"):
+            return self.muted
+        if k in ("ink", "white"):
+            return self.ink
+        return self.accent
+
+
+def resolve_theme(raw_theme: Any) -> Theme:
+    base = dict(THEME_PRESETS["night"])
+    if isinstance(raw_theme, str):
+        base.update(THEME_PRESETS.get(raw_theme.lower(), THEME_PRESETS["night"]))
+    elif isinstance(raw_theme, dict):
+        preset_name = str(raw_theme.get("preset", raw_theme.get("name", ""))).lower()
+        if preset_name in THEME_PRESETS:
+            base.update(THEME_PRESETS[preset_name])
+        base.update({k: v for k, v in raw_theme.items() if v is not None})
+
+    primary = hex_to_rgb(base.get("primary_bg"), (7, 11, 20))
+    secondary_bg = hex_to_rgb(base.get("secondary_bg"), mix_rgb(primary, (28, 52, 76), 0.55))
+    panel = hex_to_rgb(base.get("panel_color"), mix_rgb(primary, (255, 255, 255), 0.04))
+    accent = hex_to_rgb(base.get("accent_color"), (0, 212, 255))
+    secondary = hex_to_rgb(base.get("secondary_color"), (255, 94, 58))
+    danger = hex_to_rgb(base.get("danger_color"), (255, 72, 66))
+    ink = hex_to_rgb(base.get("ink_color"), (240, 246, 252))
+    muted = hex_to_rgb(base.get("muted_color"), (142, 166, 188))
+    border = mix_rgb(panel, accent, 0.28)
+    pattern = str(base.get("bg_pattern", "radar_grid")).lower()
+    if pattern not in ("radar_grid", "film_grain", "floating_particles", "blueprint_lines"):
+        pattern = "radar_grid"
+    transition = str(base.get("transition_style", "whip_pan")).lower()
+    if transition not in ("whip_pan", "zoom_punch", "slide_cut", "flash"):
+        transition = "whip_pan"
+    return Theme(
+        primary_bg=primary,
+        secondary_bg=secondary_bg,
+        panel=panel,
+        panel_border=border,
+        accent=accent,
+        secondary=secondary,
+        danger=danger,
+        ink=ink,
+        muted=muted,
+        bg_pattern=pattern,
+        transition_style=transition,
+    )
 
 
 # ---------------------------------------------------------------------------
 # Data structures
 # ---------------------------------------------------------------------------
 @dataclass
-class WordTiming:
+class CaptionChunk:
     text: str
-    start: float  # seconds relative to audio start
+    words: List[Tuple[str, float, float]]  # (word, start, end) relative to scene audio
+    start: float
     end: float
 
 
 @dataclass
-class CaptionChunk:
-    text: str
-    words: List[WordTiming]
-    start: float
-    end: float
+class PreparedBeat:
+    index: int
+    data: Dict[str, Any]
+    layout: str
+    start_time: float      # global timeline start
+    duration: float
+    local_in_scene: float  # offset within parent scene
+    base_image: Optional[Image.Image]
+    image_failed: bool
+    transition_in: str
+    is_scene_start: bool
 
 
 @dataclass
@@ -152,13 +239,8 @@ class PreparedScene:
     lead_out: float
     start_time: float
     duration: float
-    base_image: Optional[Image.Image]
-    image_failed: bool
     captions: List[CaptionChunk]
-    fallback_bg: np.ndarray
-    transition_in: str
-    transition_duration: float
-    extra: Dict[str, Any] = field(default_factory=dict)
+    beats: List[PreparedBeat] = field(default_factory=list)
 
 
 # ---------------------------------------------------------------------------
@@ -190,7 +272,6 @@ def rgba(rgb: Tuple[int, int, int], alpha: float) -> Tuple[int, int, int, int]:
 
 
 def format_number_like(template: str, frac: float) -> str:
-    """Animate leading integer/decimal inside a stat string (e.g. '22.5 KTS' or '4 / 16')."""
     m = re.match(r"^(\s*[^\d\-−]*)([−\-]?\d[\d,]*(?:\.\d+)?)(.*)$", template)
     if not m:
         return template
@@ -213,7 +294,28 @@ def format_number_like(template: str, frac: float) -> str:
 
 
 # ---------------------------------------------------------------------------
-# Font discovery (works across Ubuntu, Debian, macOS, and Windows)
+# Text & Emotional Cue Helpers (Gemini 3.8 TTS uses <tag> inline)
+# ---------------------------------------------------------------------------
+CUE_PATTERN = re.compile(r"\[([A-Za-z][A-Za-z\s\-]{1,24})\]|<([A-Za-z][A-Za-z\s\-]{1,24})>")
+
+
+def normalize_for_gemini_tts(text: str) -> str:
+    """Convert [sigh] / [gasp] / [short pause] cues to Gemini 3.8 angle-bracket tags."""
+    def _repl(m: re.Match[str]) -> str:
+        tag = (m.group(1) or m.group(2)).strip().lower()
+        return f"<{tag}>"
+    return re.sub(r"\s+", " ", CUE_PATTERN.sub(_repl, text)).strip()
+
+
+def strip_emotional_cues(text: str) -> str:
+    """Remove [sigh] / <short pause> cues so burned-in captions stay clean."""
+    cleaned = CUE_PATTERN.sub(" ", text)
+    cleaned = re.sub(r"\s+([,.!?;:])", r"\1", cleaned)
+    return re.sub(r"\s{2,}", " ", cleaned).strip()
+
+
+# ---------------------------------------------------------------------------
+# Fonts
 # ---------------------------------------------------------------------------
 _FONT_CACHE: Dict[Tuple[str, int], ImageFont.FreeTypeFont] = {}
 
@@ -224,13 +326,6 @@ FONT_CANDIDATES = {
         "/usr/share/fonts/truetype/freefont/FreeSerifBold.ttf",
         "/System/Library/Fonts/Supplemental/Georgia Bold.ttf",
         "C:/Windows/Fonts/georgiab.ttf",
-    ],
-    "serif": [
-        "/usr/share/fonts/truetype/liberation/LiberationSerif-Regular.ttf",
-        "/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf",
-        "/usr/share/fonts/truetype/freefont/FreeSerif.ttf",
-        "/System/Library/Fonts/Supplemental/Georgia.ttf",
-        "C:/Windows/Fonts/georgia.ttf",
     ],
     "sans_bold": [
         "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
@@ -267,7 +362,7 @@ def get_font(style: str, size: int) -> ImageFont.FreeTypeFont:
             _FONT_CACHE[key] = font
             return font
     try:
-        font = ImageFont.load_default(size=size)  # Pillow >= 10.1
+        font = ImageFont.load_default(size=size)
     except TypeError:
         font = ImageFont.load_default()
     _FONT_CACHE[key] = font
@@ -292,8 +387,7 @@ def wrap_text(
     current = words[0]
     for word in words[1:]:
         trial = f"{current} {word}"
-        w, _ = text_size(draw, trial, font)
-        if w <= max_width:
+        if text_size(draw, trial, font)[0] <= max_width:
             current = trial
         else:
             lines.append(current)
@@ -303,52 +397,107 @@ def wrap_text(
 
 
 # ---------------------------------------------------------------------------
-# TTS generation with word-level boundary extraction (100% free via edge-tts)
+# Expressive Voiceover via Google Gemini TTS (`google-genai` SDK)
 # ---------------------------------------------------------------------------
-async def _synthesize_edge_tts_async(
-    text: str,
+GEMINI_TTS_MODELS = [
+    "gemini-3.8-flash-tts",
+    "gemini-3.8-flash-lite-tts",
+]
+
+
+def _save_gemini_audio_bytes(raw_bytes: bytes, mime_type: str, out_wav: Path) -> None:
+    """Save Gemini output audio (RIFF WAV or raw PCM L16) as a valid WAV file."""
+    if raw_bytes[:4] == b"RIFF":
+        out_wav.write_bytes(raw_bytes)
+        return
+    # Handle raw PCM (e.g., audio/l16;rate=24000)
+    rate_match = re.search(r"rate=(\d+)", mime_type or "")
+    sr = int(rate_match.group(1)) if rate_match else 24000
+    with wave.open(str(out_wav), "wb") as wf:
+        wf.setnchannels(1)
+        wf.setsampwidth(2)
+        wf.setframerate(sr)
+        wf.writeframes(raw_bytes)
+
+
+def _extract_retry_seconds(err_text: str, attempt: int) -> float:
+    m = re.search(r"retry\s*(?:in|after|delay)?\s*[:=]?\s*(\d+(?:\.\d+)?)\s*s", err_text, re.I)
+    if m:
+        return clamp(float(m.group(1)) + 1.5, 4.0, 65.0)
+    return min(45.0, 5.0 * (2 ** (attempt - 1)))
+
+
+def synthesize_gemini_tts(
+    spoken_text: str,
     voice: str,
-    rate: str,
-    pitch: str,
-    out_mp3: Path,
-) -> List[WordTiming]:
-    import edge_tts
+    voice_direction: str,
+    primary_model: str,
+    out_wav: Path,
+    api_key: str,
+    api_sleep_s: float = 2.8,
+) -> None:
+    from google import genai
 
-    # Request WordBoundary events explicitly when supported by edge-tts >= 7.x
-    try:
-        communicate = edge_tts.Communicate(
-            text=text, voice=voice, rate=rate, pitch=pitch, boundary="WordBoundary"
-        )
-    except TypeError:
-        communicate = edge_tts.Communicate(text=text, voice=voice, rate=rate, pitch=pitch)
+    client = genai.Client(
+        api_key=api_key,
+        http_options={"api_version": "v1beta", "timeout": 120_000},
+    )
 
-    word_timings: List[WordTiming] = []
-    audio_bytes = bytearray()
+    tts_text = normalize_for_gemini_tts(spoken_text)
+    content_item: Dict[str, Any] = {"type": "text", "text": tts_text}
+    if voice_direction.strip():
+        content_item["annotations"] = [
+            {
+                "type": "speech_metadata",
+                "style": voice_direction.strip(),
+            }
+        ]
 
-    async for chunk in communicate.stream():
-        ctype = chunk.get("type")
-        if ctype == "audio":
-            audio_bytes.extend(chunk["data"])
-        elif ctype == "WordBoundary":
-            # edge-tts reports offset/duration in 100-nanosecond ticks
-            offset_s = float(chunk.get("offset", 0)) / 10_000_000.0
-            dur_s = float(chunk.get("duration", 0)) / 10_000_000.0
-            word_text = str(chunk.get("text", "")).strip()
-            if word_text:
-                word_timings.append(
-                    WordTiming(text=word_text, start=offset_s, end=offset_s + max(dur_s, 0.05))
+    models_to_try = [primary_model] + [m for m in GEMINI_TTS_MODELS if m != primary_model]
+    last_err: Optional[Exception] = None
+
+    for model_name in models_to_try:
+        for attempt in range(1, 5):
+            try:
+                interaction = client.interactions.create(
+                    model=model_name,
+                    input=[{"type": "user_input", "content": [content_item]}],
+                    response_format={"type": "audio"},
+                    generation_config={"speech_config": [{"voice": voice}]},
                 )
+                audio_obj = getattr(interaction, "output_audio", None)
+                if audio_obj is None or not getattr(audio_obj, "data", None):
+                    raise RuntimeError(f"Model {model_name} returned no audio payload")
+                raw_data = audio_obj.data
+                raw_bytes = raw_data if isinstance(raw_data, (bytes, bytearray)) else base64.b64decode(raw_data)
+                mime_type = str(getattr(audio_obj, "mime_type", "audio/wav") or "audio/wav")
+                _save_gemini_audio_bytes(bytes(raw_bytes), mime_type, out_wav)
+                if model_name != primary_model:
+                    print(f"  [TTS] Fallback model succeeded: {model_name}")
+                # Respect free-tier rate limits with gentle inter-scene spacing
+                if api_sleep_s > 0:
+                    time.sleep(api_sleep_s)
+                return
+            except Exception as exc:
+                last_err = exc
+                err_str = str(exc)
+                # Don't retry 404/invalid model names repeatedly — jump to fallback model
+                if "not found" in err_str.lower() or "404" in err_str:
+                    print(f"  [TTS] Model {model_name} unavailable ({err_str[:120]}); trying next model...")
+                    break
+                wait_s = _extract_retry_seconds(err_str, attempt)
+                print(
+                    f"  [TTS] {model_name} attempt {attempt}/4 failed "
+                    f"({type(exc).__name__}: {err_str[:140]}); waiting {wait_s:.1f}s..."
+                )
+                time.sleep(wait_s)
 
-    if not audio_bytes:
-        raise RuntimeError("edge-tts returned empty audio stream")
-    out_mp3.write_bytes(bytes(audio_bytes))
-    return word_timings
+    raise RuntimeError(f"Gemini TTS failed across all models {models_to_try}: {last_err}")
 
 
 def probe_audio_duration(audio_path: Path) -> float:
-    """Read accurate audio duration via ffprobe, falling back to MoviePy."""
     try:
-        result = subprocess.run(
+        res = subprocess.run(
             [
                 "ffprobe",
                 "-v",
@@ -364,944 +513,568 @@ def probe_audio_duration(audio_path: Path) -> float:
             timeout=15,
             check=True,
         )
-        return max(0.2, float(result.stdout.strip()))
+        return max(0.3, float(res.stdout.strip()))
     except Exception:
-        clip = AudioFileClip(str(audio_path))
-        try:
-            return max(0.2, float(clip.duration))
-        finally:
-            clip.close()
+        with wave.open(str(audio_path), "rb") as wf:
+            return max(0.3, wf.getnframes() / float(wf.getframerate()))
 
 
-def generate_mock_audio(text: str, out_mp3: Path) -> float:
-    """Generate silent MP3 audio sized to natural narration pace (offline test flag)."""
-    words = max(1, len(text.split()))
-    duration = max(3.5, words / 2.65)
-    subprocess.run(
-        [
-            "ffmpeg",
-            "-y",
-            "-f",
-            "lavfi",
-            "-i",
-            "anullsrc=r=24000:cl=mono",
-            "-t",
-            f"{duration:.3f}",
-            "-q:a",
-            "9",
-            "-acodec",
-            "libmp3lame",
-            str(out_mp3),
-        ],
-        check=True,
-        capture_output=True,
-    )
-    return probe_audio_duration(out_mp3)
+def generate_mock_wav(spoken_text: str, out_wav: Path) -> float:
+    """Offline test helper when GEMINI_API_KEY is absent locally."""
+    words = max(4, len(strip_emotional_cues(spoken_text).split()))
+    dur = max(5.5, words / 2.6)
+    n = int(dur * 24000)
+    t = np.linspace(0, dur, n, endpoint=False, dtype=np.float32)
+    # Very quiet gentle tone so audio pipeline is verified end-to-end
+    sig = 0.015 * np.sin(2.0 * np.pi * 220.0 * t) * np.clip(np.sin(2.0 * np.pi * 0.5 * t) + 0.5, 0.0, 1.0)
+    pcm = np.clip(sig * 32767.0, -32767, 32767).astype(np.int16)
+    with wave.open(str(out_wav), "wb") as wf:
+        wf.setnchannels(1)
+        wf.setsampwidth(2)
+        wf.setframerate(24000)
+        wf.writeframes(pcm.tobytes())
+    return dur
 
 
-FALLBACK_VOICES = [
-    "en-US-ChristopherNeural",
-    "en-US-GuyNeural",
-    "en-GB-RyanNeural",
-    "en-US-AriaNeural",
-]
-
-FALLBACK_VOICES_IN = [
-    "hi-IN-MadhurNeural",
-    "en-IN-PrabhatNeural",
-    "hi-IN-SwaraNeural",
-    "en-IN-NeerjaNeural",
-]
-
-
-def generate_tts(
-    text: str,
+def generate_scene_audio(
+    spoken_text: str,
     voice: str,
-    rate: str,
-    pitch: str,
+    voice_direction: str,
+    model_name: str,
     cache_dir: Path,
-    no_cache: bool = False,
-    mock_audio: bool = False,
-) -> Tuple[Path, float, List[WordTiming]]:
-    key_src = f"{voice}|{rate}|{pitch}|{text}|mock={mock_audio}".encode("utf-8")
+    no_cache: bool,
+    mock_audio: bool,
+) -> Tuple[Path, float]:
+    key_src = f"{model_name}|{voice}|{voice_direction}|{spoken_text}|mock={mock_audio}".encode("utf-8")
     digest = hashlib.sha256(key_src).hexdigest()[:16]
-    mp3_path = cache_dir / f"tts_{digest}.mp3"
-    meta_path = cache_dir / f"tts_{digest}.json"
+    wav_path = cache_dir / f"gemini_tts_{digest}.wav"
 
-    if not no_cache and mp3_path.exists() and mp3_path.stat().st_size > 200 and meta_path.exists():
-        meta = json.loads(meta_path.read_text(encoding="utf-8"))
-        words = [WordTiming(**w) for w in meta.get("words", [])]
-        dur = probe_audio_duration(mp3_path)
-        return mp3_path, dur, words
+    if not no_cache and wav_path.exists() and wav_path.stat().st_size > 1000:
+        return wav_path, probe_audio_duration(wav_path)
 
     if mock_audio:
-        dur = generate_mock_audio(text, mp3_path)
-        words = estimate_word_timings(text, dur)
-        meta_path.write_text(
-            json.dumps({"duration": dur, "words": [w.__dict__ for w in words]}),
-            encoding="utf-8",
+        dur = generate_mock_wav(spoken_text, wav_path)
+        return wav_path, dur
+
+    api_key = os.environ.get("GEMINI_API_KEY", "").strip()
+    if not api_key:
+        raise RuntimeError(
+            "GEMINI_API_KEY environment variable is required for Gemini TTS "
+            "(pass --mock-audio only for local offline visual tests)."
         )
-        return mp3_path, dur, words
 
-    # Pick locale-matched fallback voices so Indian/Hinglish videos stay consistent
-    fb_pool = FALLBACK_VOICES_IN if voice.startswith(("hi-", "en-IN")) else FALLBACK_VOICES
-
-    # Try requested voice first, then reliable fallback voices if edge-tts drops (e.g. code 1006)
-    candidates: List[Tuple[str, str, str]] = [
-        (voice, rate, pitch),
-        (voice, "+0%", "+0Hz"),
-        (voice, rate, pitch),
-    ]
-    for fb in fb_pool:
-        if fb != voice:
-            candidates.append((fb, "+0%", "+0Hz"))
-
-    last_err: Optional[Exception] = None
-    for idx, (cand_voice, cand_rate, cand_pitch) in enumerate(candidates, start=1):
-        try:
-            words = asyncio.run(
-                _synthesize_edge_tts_async(text, cand_voice, cand_rate, cand_pitch, mp3_path)
-            )
-            dur = probe_audio_duration(mp3_path)
-            if not words:
-                words = estimate_word_timings(text, dur)
-            if cand_voice != voice:
-                print(f"  [TTS] Fallback voice succeeded: {cand_voice}")
-            meta_path.write_text(
-                json.dumps({"duration": dur, "words": [w.__dict__ for w in words], "voice": cand_voice}),
-                encoding="utf-8",
-            )
-            time.sleep(0.5)  # gentle pacing to avoid WebSocket throttling
-            return mp3_path, dur, words
-        except Exception as exc:
-            last_err = exc
-            wait_s = min(6.0, 1.5 * idx)
-            print(f"  [TTS] Attempt {idx}/{len(candidates)} ({cand_voice}) failed ({exc}); retrying in {wait_s:.1f}s...")
-            time.sleep(wait_s)
-
-    raise RuntimeError(f"Failed to synthesize TTS across all voices: {last_err}")
-
-
-def estimate_word_timings(text: str, duration: float) -> List[WordTiming]:
-    """Proportional character-weight word timing fallback when TTS omits boundaries."""
-    tokens = text.split()
-    if not tokens:
-        return []
-    weights = []
-    for tok in tokens:
-        w = max(2.0, float(len(re.sub(r"[^A-Za-z0-9]", "", tok))))
-        if tok.endswith((".", "!", "?", "—")):
-            w += 4.0
-        elif tok.endswith((",", ";", ":")):
-            w += 2.0
-        weights.append(w)
-    total = sum(weights)
-    t = 0.0
-    timings: List[WordTiming] = []
-    for tok, w in zip(tokens, weights):
-        seg = (w / total) * duration
-        timings.append(WordTiming(text=tok, start=t, end=t + seg))
-        t += seg
-    return timings
-
-
-def align_display_words(narration: str, raw_timings: List[WordTiming], duration: float) -> List[WordTiming]:
-    """Map narration display words (with punctuation preserved) to timing list."""
-    display_tokens = narration.split()
-    if not display_tokens:
-        return []
-    if len(raw_timings) == len(display_tokens):
-        return [
-            WordTiming(text=d, start=w.start, end=w.end)
-            for d, w in zip(display_tokens, raw_timings)
-        ]
-    # If boundary token count differs (e.g. hyphenated words or numbers), distribute proportionally
-    if raw_timings:
-        start_0 = raw_timings[0].start
-        end_n = max(raw_timings[-1].end, duration * 0.95)
-        span = max(0.3, end_n - start_0)
-        est = estimate_word_timings(narration, span)
-        return [WordTiming(text=w.text, start=w.start + start_0, end=w.end + start_0) for w in est]
-    return estimate_word_timings(narration, duration)
+    synthesize_gemini_tts(
+        spoken_text=spoken_text,
+        voice=voice,
+        voice_direction=voice_direction,
+        primary_model=model_name,
+        out_wav=wav_path,
+        api_key=api_key,
+    )
+    return wav_path, probe_audio_duration(wav_path)
 
 
 def build_caption_chunks(
     narration: str,
-    raw_timings: List[WordTiming],
     duration: float,
-    max_chars: int = 68,
-    max_words: int = 12,
+    max_chars: int = 58,
+    max_words: int = 10,
 ) -> List[CaptionChunk]:
-    words = align_display_words(narration, raw_timings, duration)
-    if not words:
+    clean_text = strip_emotional_cues(narration)
+    tokens = clean_text.split()
+    if not tokens:
         return []
 
-    chunks: List[CaptionChunk] = []
-    buf: List[WordTiming] = []
-    char_len = 0
+    weights = []
+    for tok in tokens:
+        w = max(2.0, float(len(re.sub(r"[^A-Za-z0-9]", "", tok))))
+        if tok.endswith((".", "!", "?", "—")):
+            w += 4.5
+        elif tok.endswith((",", ";", ":")):
+            w += 2.2
+        weights.append(w)
 
-    for w in words:
-        projected = char_len + (1 if buf else 0) + len(w.text)
-        sentence_break = bool(buf) and buf[-1].text.endswith((".", "!", "?"))
-        if buf and (projected > max_chars or len(buf) >= max_words or sentence_break):
+    total_w = sum(weights)
+    timed_words: List[Tuple[str, float, float]] = []
+    t = 0.0
+    for tok, w in zip(tokens, weights):
+        seg = (w / total_w) * duration
+        timed_words.append((tok, t, t + seg))
+        t += seg
+
+    chunks: List[CaptionChunk] = []
+    buf: List[Tuple[str, float, float]] = []
+    char_len = 0
+    for item in timed_words:
+        tok = item[0]
+        projected = char_len + (1 if buf else 0) + len(tok)
+        sent_end = bool(buf) and buf[-1][0].endswith((".", "!", "?"))
+        if buf and (projected > max_chars or len(buf) >= max_words or sent_end):
             chunks.append(
                 CaptionChunk(
-                    text=" ".join(x.text for x in buf),
+                    text=" ".join(x[0] for x in buf),
                     words=buf,
-                    start=buf[0].start,
-                    end=buf[-1].end,
+                    start=buf[0][1],
+                    end=buf[-1][2],
                 )
             )
-            buf = [w]
-            char_len = len(w.text)
+            buf = [item]
+            char_len = len(tok)
         else:
-            buf.append(w)
+            buf.append(item)
             char_len = projected
-
     if buf:
         chunks.append(
             CaptionChunk(
-                text=" ".join(x.text for x in buf),
+                text=" ".join(x[0] for x in buf),
                 words=buf,
-                start=buf[0].start,
-                end=max(buf[-1].end, duration),
+                start=buf[0][1],
+                end=max(buf[-1][2], duration),
             )
         )
-
-    # Extend each chunk's end slightly up to the next chunk's start so captions don't flicker
     for i in range(len(chunks) - 1):
-        if chunks[i + 1].start - chunks[i].end < 0.45:
-            chunks[i].end = chunks[i + 1].start
+        chunks[i].end = chunks[i + 1].start
     return chunks
 
 
 # ---------------------------------------------------------------------------
-# Image downloading, grading, and procedural dark-gradient fallback
+# Procedural Royalty-Free SFX & Dark Cinematic Ambient Drone (NumPy + SciPy)
+# ---------------------------------------------------------------------------
+def load_audio_mono_44k(path: Path) -> np.ndarray:
+    """Decode any WAV/MP3 cleanly to float32 mono array at 44.1 kHz via FFmpeg."""
+    res = subprocess.run(
+        [
+            "ffmpeg",
+            "-v",
+            "error",
+            "-i",
+            str(path),
+            "-ac",
+            "1",
+            "-ar",
+            str(AUDIO_SR),
+            "-f",
+            "f32le",
+            "-",
+        ],
+        capture_output=True,
+        check=True,
+    )
+    arr = np.frombuffer(res.stdout, dtype=np.float32)
+    return arr.copy()
+
+
+def synth_ambient_drone(duration: float, sr: int = AUDIO_SR) -> np.ndarray:
+    """Dark evolving cinematic suspense drone + subtle sonar ping harmonics."""
+    n = int(math.ceil(duration * sr))
+    t = np.arange(n, dtype=np.float32) / float(sr)
+
+    # Detuned deep sub-bass pad (D1 / A1 tension interval)
+    lfo1 = 0.55 + 0.45 * np.sin(2.0 * np.pi * 0.045 * t)
+    lfo2 = 0.50 + 0.50 * np.sin(2.0 * np.pi * 0.072 * t + 1.3)
+    sub = (
+        0.50 * np.sin(2.0 * np.pi * 43.65 * t)
+        + 0.30 * np.sin(2.0 * np.pi * 65.41 * t + 0.4) * lfo1
+        + 0.18 * np.sin(2.0 * np.pi * 87.31 * t) * lfo2
+        + 0.12 * np.sin(2.0 * np.pi * 46.25 * t) * (1.0 - lfo1)  # subtle minor-2nd tension beat
+    )
+
+    # Filtered deep-ocean / bunker rumble noise
+    rng = np.random.default_rng(1974)
+    noise = rng.standard_normal(n).astype(np.float32)
+    sos_lp = signal.butter(4, 140.0 / (sr / 2.0), btype="low", output="sos")
+    rumble = signal.sosfilt(sos_lp, noise).astype(np.float32)
+    rumble = rumble / max(1e-5, float(np.std(rumble))) * 0.22 * (0.65 + 0.35 * lfo2)
+
+    drone = sub + rumble
+
+    # Subtle distant sonar ping every ~9.5 seconds
+    ping_interval = 9.5
+    ping_len = int(1.6 * sr)
+    tp = np.arange(ping_len, dtype=np.float32) / float(sr)
+    ping_wave = (
+        np.sin(2.0 * np.pi * 980.0 * tp) * np.exp(-tp * 3.8)
+        + 0.25 * np.sin(2.0 * np.pi * 1960.0 * tp) * np.exp(-tp * 6.0)
+    ) * 0.055
+    pos = int(3.2 * sr)
+    while pos + ping_len < n:
+        drone[pos : pos + ping_len] += ping_wave
+        pos += int(ping_interval * sr)
+
+    # Smooth fade in & out
+    fade_in = min(n, int(1.8 * sr))
+    fade_out = min(n, int(2.6 * sr))
+    drone[:fade_in] *= np.linspace(0.0, 1.0, fade_in, dtype=np.float32)
+    drone[-fade_out:] *= np.linspace(1.0, 0.0, fade_out, dtype=np.float32)
+
+    # Normalize to clean unit peak before mixing at 10–12%
+    peak = max(1e-5, float(np.max(np.abs(drone))))
+    return (drone / peak).astype(np.float32)
+
+
+def synth_whoosh_sfx(sr: int = AUDIO_SR, dur: float = 0.36) -> np.ndarray:
+    n = int(dur * sr)
+    rng = np.random.default_rng(707)
+    noise = rng.standard_normal(n).astype(np.float32)
+    # Time-varying dual-band swept whoosh (low + mid band blended across envelope)
+    sos_low = signal.butter(3, [220.0 / (sr / 2.0), 1100.0 / (sr / 2.0)], btype="band", output="sos")
+    sos_hi = signal.butter(3, [900.0 / (sr / 2.0), 3600.0 / (sr / 2.0)], btype="band", output="sos")
+    n_lo = signal.sosfilt(sos_low, noise)
+    n_hi = signal.sosfilt(sos_hi, noise)
+    u = np.linspace(0.0, 1.0, n, dtype=np.float32)
+    sweep = (1.0 - u) * n_lo + u * n_hi
+    env = np.sin(np.pi * u) ** 1.7
+    out = sweep * env
+    peak = max(1e-5, float(np.max(np.abs(out))))
+    return (out / peak * 0.32).astype(np.float32)
+
+
+def synth_tick_sfx(sr: int = AUDIO_SR) -> np.ndarray:
+    dur = 0.075
+    n = int(dur * sr)
+    t = np.arange(n, dtype=np.float32) / float(sr)
+    # Clean crisp documentary pop/tick transient
+    body = np.sin(2.0 * np.pi * (1450.0 - 700.0 * t / dur) * t) * np.exp(-t * 68.0)
+    click = np.sin(2.0 * np.pi * 3200.0 * t) * np.exp(-t * 210.0) * 0.35
+    out = body + click
+    peak = max(1e-5, float(np.max(np.abs(out))))
+    return (out / peak * 0.22).astype(np.float32)
+
+
+def synth_boom_sfx(sr: int = AUDIO_SR) -> np.ndarray:
+    dur = 1.25
+    n = int(dur * sr)
+    t = np.arange(n, dtype=np.float32) / float(sr)
+    freq = 92.0 * np.exp(-t * 1.9) + 32.0
+    phase = 2.0 * np.pi * np.cumsum(freq) / float(sr)
+    boom = np.sin(phase) * np.exp(-t * 2.8)
+    env = np.minimum(1.0, t / 0.015)
+    out = boom * env
+    peak = max(1e-5, float(np.max(np.abs(out))))
+    return (out / peak * 0.42).astype(np.float32)
+
+
+def build_mixed_master_audio(
+    scenes: List[PreparedScene],
+    total_duration: float,
+    out_wav: Path,
+    drone_volume: float = 0.11,
+) -> Path:
+    n_total = int(math.ceil(total_duration * AUDIO_SR)) + AUDIO_SR // 4
+    mix = synth_ambient_drone(n_total / float(AUDIO_SR), AUDIO_SR)[:n_total] * float(drone_volume)
+
+    sfx_whoosh = synth_whoosh_sfx()
+    sfx_tick = synth_tick_sfx()
+    sfx_boom = synth_boom_sfx()
+
+    def _add(start_s: float, clip_arr: np.ndarray, gain: float = 1.0) -> None:
+        i0 = max(0, int(start_s * AUDIO_SR))
+        if i0 >= n_total:
+            return
+        i1 = min(n_total, i0 + len(clip_arr))
+        mix[i0:i1] += clip_arr[: i1 - i0] * gain
+
+    # Opening hook boom
+    _add(0.05, sfx_boom, 0.85)
+
+    for sc in scenes:
+        vo = load_audio_mono_44k(sc.audio_path)
+        vo_peak = float(np.max(np.abs(vo)))
+        if vo_peak > 1e-4:
+            # Gentle normalization so every Gemini scene matches loudness cleanly
+            vo = vo / vo_peak * 0.86
+        _add(sc.start_time + sc.lead_in, vo, 1.0)
+
+        for b in sc.beats:
+            if b.is_scene_start and sc.index > 0:
+                _add(max(0.0, b.start_time - 0.12), sfx_whoosh, 0.78)
+            elif not b.is_scene_start:
+                _add(max(0.0, b.start_time - 0.08), sfx_whoosh, 0.42)
+
+            if b.layout == "stat_counter":
+                _add(b.start_time + 0.10, sfx_tick, 0.90)
+                if b.data.get("boom"):
+                    _add(b.start_time, sfx_boom, 0.70)
+            elif b.layout == "evidence_card":
+                _add(b.start_time + 0.35, sfx_tick, 0.65)
+            elif b.data.get("boom"):
+                _add(b.start_time, sfx_boom, 0.75)
+
+    # Soft limiter for crisp loudness without clipping
+    mix = np.tanh(mix * 1.08) * 0.94
+    mix = mix[: int(math.ceil(total_duration * AUDIO_SR))]
+    # Convert to stereo 16-bit WAV
+    pcm = np.clip(mix * 32767.0, -32767, 32767).astype(np.int16)
+    stereo = np.column_stack((pcm, pcm)).ravel()
+    with wave.open(str(out_wav), "wb") as wf:
+        wf.setnchannels(2)
+        wf.setsampwidth(2)
+        wf.setframerate(AUDIO_SR)
+        wf.writeframes(stereo.tobytes())
+    return out_wav
+
+
+# ---------------------------------------------------------------------------
+# Image downloading, portrait dossier framing, and dynamic pattern backdrops
 # ---------------------------------------------------------------------------
 def download_image(url: str, cache_dir: Path, no_cache: bool = False) -> Optional[Image.Image]:
     if not url:
         return None
     digest = hashlib.sha256(url.encode("utf-8")).hexdigest()[:16]
-    # Check existing cache file with any extension
     if not no_cache:
         existing = list(cache_dir.glob(f"img_{digest}.*"))
         if existing and existing[0].stat().st_size > 1000:
             try:
-                img = Image.open(existing[0])
-                img = ImageOps.exif_transpose(img).convert("RGB")
-                return img
+                return ImageOps.exif_transpose(Image.open(existing[0])).convert("RGB")
             except Exception:
                 pass
-
     last_err: Optional[Exception] = None
     for attempt in range(1, 3):
         try:
             req = urllib.request.Request(
                 url,
-                headers={
-                    "User-Agent": USER_AGENT,
-                    "Accept": "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
-                },
+                headers={"User-Agent": USER_AGENT, "Accept": "image/*,*/*;q=0.8"},
             )
             with urllib.request.urlopen(req, timeout=25) as resp:
                 raw = resp.read()
             if len(raw) < 500:
-                raise ValueError(f"Downloaded payload too small ({len(raw)} bytes)")
-            img = Image.open(io.BytesIO(raw))
-            img = ImageOps.exif_transpose(img).convert("RGB")
-            ext = ".jpg"
-            out_path = cache_dir / f"img_{digest}{ext}"
-            img.save(out_path, format="JPEG", quality=92)
+                raise ValueError(f"Tiny image payload ({len(raw)} bytes)")
+            img = ImageOps.exif_transpose(Image.open(io.BytesIO(raw))).convert("RGB")
+            img.save(cache_dir / f"img_{digest}.jpg", format="JPEG", quality=92)
             return img
         except (urllib.error.URLError, TimeoutError, OSError, ValueError) as exc:
             last_err = exc
             if attempt < 2:
                 time.sleep(1.5)
-    print(f"  [IMG] Fallback activated (failed to download {url}): {last_err}")
+    print(f"  [IMG] Fallback backdrop activated for {url}: {last_err}")
     return None
 
 
-def grade_archival_image(img: Image.Image, target_w: int, target_h: int, is_chart_bg: bool) -> Image.Image:
-    """Resize/crop to cover an oversized canvas for jitter-free Ken Burns, with documentary grade.
-
-    For tall portrait photos (e.g. historical person portraits), composites the sharp framed
-    portrait on the right side over a blurred dark archival backdrop so faces aren't cropped.
-    """
+def grade_image_for_canvas(img: Image.Image, target_w: int, target_h: int, dim: bool = False) -> Image.Image:
     canvas_w = int(target_w * 1.32)
     canvas_h = int(target_h * 1.32)
     src_ar = img.width / max(1, img.height)
 
-    if not is_chart_bg and src_ar < 0.92:
-        # Blurred atmospheric backdrop filling 16:9 canvas
+    if not dim and src_ar < 0.88:
         bg_scale = max(canvas_w / img.width, canvas_h / img.height)
         bg = img.resize((int(img.width * bg_scale) + 2, int(img.height * bg_scale) + 2), Image.Resampling.LANCZOS)
-        left = (bg.width - canvas_w) // 2
-        top = (bg.height - canvas_h) // 2
+        left, top = (bg.width - canvas_w) // 2, (bg.height - canvas_h) // 2
         bg = bg.crop((left, top, left + canvas_w, top + canvas_h))
-        bg = ImageEnhance.Color(bg).enhance(0.28)
-        bg = ImageEnhance.Brightness(bg).enhance(0.32)
-        bg = bg.filter(ImageFilter.GaussianBlur(radius=max(14, target_w // 65)))
+        bg = ImageEnhance.Brightness(ImageEnhance.Color(bg).enhance(0.28)).enhance(0.30)
+        bg = bg.filter(ImageFilter.GaussianBlur(radius=max(12, target_w // 65)))
 
-        # Crisp framed portrait positioned in the right half (clear of left kinetic card)
-        fg_max_h = int(canvas_h * 0.80)
-        fg_max_w = int(canvas_w * 0.42)
-        fg_scale = min(fg_max_w / img.width, fg_max_h / img.height)
-        fg_w = max(1, int(img.width * fg_scale))
-        fg_h = max(1, int(img.height * fg_scale))
-        fg = img.resize((fg_w, fg_h), Image.Resampling.LANCZOS)
-        fg = ImageEnhance.Color(fg).enhance(0.55)
-        fg = ImageEnhance.Contrast(fg).enhance(1.10)
-        fg = ImageEnhance.Brightness(fg).enhance(0.92)
-
-        # Subtle matte border & drop shadow (evidence-board dossier print)
-        border = max(6, target_w // 180)
-        px = int(canvas_w * 0.67) - fg_w // 2
-        py = int(canvas_h * 0.46) - fg_h // 2
-        draw_bg = ImageDraw.Draw(bg, "RGBA")
-        draw_bg.rectangle(
-            [px - border + 10, py - border + 12, px + fg_w + border + 10, py + fg_h + border + 12],
-            fill=(0, 0, 0, 145),
-        )
-        draw_bg.rectangle(
-            [px - border, py - border, px + fg_w + border, py + fg_h + border],
-            fill=(228, 222, 210, 235),
-        )
+        fg_scale = min((canvas_w * 0.44) / img.width, (canvas_h * 0.80) / img.height)
+        fg_w, fg_h = max(1, int(img.width * fg_scale)), max(1, int(img.height * fg_scale))
+        fg = ImageEnhance.Contrast(ImageEnhance.Color(img.resize((fg_w, fg_h), Image.Resampling.LANCZOS)).enhance(0.68)).enhance(1.12)
+        px = int(canvas_w * 0.50) - fg_w // 2
+        py = int(canvas_h * 0.47) - fg_h // 2
+        border = max(5, target_w // 200)
+        dr = ImageDraw.Draw(bg, "RGBA")
+        dr.rectangle([px - border + 8, py - border + 10, px + fg_w + border + 8, py + fg_h + border + 10], fill=(0, 0, 0, 150))
+        dr.rectangle([px - border, py - border, px + fg_w + border, py + fg_h + border], fill=(228, 232, 236, 230))
         bg.paste(fg, (px, py))
         return bg
 
-    # Oversize by 1.32x to allow generous pan/zoom headroom without upscaling artifacts
-    scale_cover = max(canvas_w / img.width, canvas_h / img.height)
-    # Cap extreme archival scans so memory stays lean
+    scale = max(canvas_w / img.width, canvas_h / img.height)
+    new_w = max(target_w, int(img.width * scale))
+    new_h = max(target_h, int(img.height * scale))
     max_w = int(target_w * 1.65)
-    new_w = max(int(img.width * scale_cover), target_w)
-    new_h = max(int(img.height * scale_cover), target_h)
     if new_w > max_w and src_ar <= 2.4:
-        ratio = max_w / new_w
-        new_w = max(target_w, int(new_w * ratio))
-        new_h = max(target_h, int(new_h * ratio))
+        r = max_w / new_w
+        new_w, new_h = max(target_w, int(new_w * r)), max(target_h, int(new_h * r))
 
     graded = img.resize((new_w, new_h), Image.Resampling.LANCZOS)
-
-    # Subtle documentary color grade: slightly muted saturation, gentle contrast boost
-    graded = ImageEnhance.Color(graded).enhance(0.55 if not is_chart_bg else 0.30)
-    graded = ImageEnhance.Contrast(graded).enhance(1.08)
-    graded = ImageEnhance.Brightness(graded).enhance(0.84 if not is_chart_bg else 0.34)
-    if is_chart_bg:
-        graded = graded.filter(ImageFilter.GaussianBlur(radius=max(3, target_w // 260)))
+    graded = ImageEnhance.Color(graded).enhance(0.72 if not dim else 0.25)
+    graded = ImageEnhance.Contrast(graded).enhance(1.12)
+    graded = ImageEnhance.Brightness(graded).enhance(0.86 if not dim else 0.28)
+    if dim:
+        graded = graded.filter(ImageFilter.GaussianBlur(radius=max(6, target_w // 170)))
     return graded
 
 
-def make_gradient_backdrop(width: int, height: int, theme: Dict[str, Tuple[int, int, int]]) -> np.ndarray:
-    """Build a crisp dark vertical + radial atmospheric gradient with subtle editorial grid."""
+def make_theme_backdrop(width: int, height: int, theme: Theme) -> np.ndarray:
     y = np.linspace(0.0, 1.0, height, dtype=np.float32)[:, None]
     x = np.linspace(0.0, 1.0, width, dtype=np.float32)[None, :]
+    p0 = np.array(theme.primary_bg, dtype=np.float32)
+    p1 = np.array(theme.secondary_bg, dtype=np.float32)
+    acc = np.array(theme.accent, dtype=np.float32)
+    sec = np.array(theme.secondary, dtype=np.float32)
 
-    top = np.array(theme["bg_top"], dtype=np.float32)
-    bot = np.array(theme["bg_bottom"], dtype=np.float32)
-    accent = np.array(theme["accent"], dtype=np.float32)
+    img = p0[None, None, :] * (1.0 - y[:, :, None]) + p1[None, None, :] * y[:, :, None]
+    glow1 = np.exp(-(((x - 0.30) * 1.1) ** 2 + ((y - 0.35) * 1.3) ** 2) * 3.8)[:, :, None] * 0.13
+    glow2 = np.exp(-(((x - 0.78) * 1.2) ** 2 + ((y - 0.72) * 1.3) ** 2) * 4.2)[:, :, None] * 0.08
+    img = img + acc[None, None, :] * glow1 + sec[None, None, :] * glow2
 
-    img = top[None, None, :] * (1.0 - y[:, :, None]) + bot[None, None, :] * y[:, :, None]
-
-    # Soft off-center radial glow
-    dist2 = ((x - 0.50) * 1.1) ** 2 + ((y - 0.42) * 1.35) ** 2
-    glow = np.exp(-dist2 * 3.8)[:, :, None] * 0.14
-    img = img + accent[None, None, :] * glow
-
-    # Subtle corner vignette
     vdist = ((x - 0.5) * 1.4) ** 2 + ((y - 0.5) * 1.4) ** 2
-    vig = np.clip(1.0 - vdist * 0.42, 0.45, 1.0)[:, :, None]
-    img = img * vig
-
-    # Fine editorial grid lines (inspired by cinematic-skill slate/blueprint boards)
-    grid_color = np.array(theme["subtle_grid"], dtype=np.float32)
-    step = max(48, width // 22)
-    img[::step, :, :] = img[::step, :, :] * 0.72 + grid_color * 0.28
-    img[:, ::step, :] = img[:, ::step, :] * 0.72 + grid_color * 0.28
-
+    img = img * np.clip(1.0 - vdist * 0.45, 0.42, 1.0)[:, :, None]
     return np.clip(img, 0, 255).astype(np.uint8)
 
 
 def make_vignette_mask(width: int, height: int) -> np.ndarray:
-    """Precomputed multiplicative vignette + bottom caption scrim for fast per-frame blend."""
     y = np.linspace(0.0, 1.0, height, dtype=np.float32)[:, None]
     x = np.linspace(0.0, 1.0, width, dtype=np.float32)[None, :]
-    vdist = ((x - 0.5) * 1.35) ** 2 + ((y - 0.48) * 1.35) ** 2
-    vig = np.clip(1.0 - vdist * 0.52, 0.36, 1.0)
-    # Darken bottom 26% for crisp subtitle legibility
-    scrim_bot = np.clip((0.92 - y) / 0.28, 0.30, 1.0)
-    # Subtle darken top 14% for chapter eyebrow bar
-    scrim_top = np.clip((y + 0.08) / 0.20, 0.55, 1.0)
-    combined = np.minimum(vig, scrim_bot)
-    combined = np.minimum(combined, scrim_top)
-    return combined[:, :, None].astype(np.float32)
+    vdist = ((x - 0.5) * 1.38) ** 2 + ((y - 0.48) * 1.38) ** 2
+    vig = np.clip(1.0 - vdist * 0.55, 0.32, 1.0)
+    scrim_bot = np.clip((0.92 - y) / 0.28, 0.28, 1.0)
+    scrim_top = np.clip((y + 0.06) / 0.18, 0.55, 1.0)
+    return np.minimum(np.minimum(vig, scrim_bot), scrim_top)[:, :, None].astype(np.float32)
+
+
+def draw_bg_pattern(
+    draw: ImageDraw.ImageDraw,
+    w: int,
+    h: int,
+    global_t: float,
+    theme: Theme,
+    intensity: float = 1.0,
+) -> None:
+    s = w / 1280.0
+    pat = theme.bg_pattern
+    a = clamp(intensity)
+
+    if pat == "radar_grid":
+        cx, cy = int(w * 0.52), int(h * 0.48)
+        for mult in (0.14, 0.26, 0.39, 0.53):
+            r = int(w * mult)
+            draw.ellipse([cx - r, cy - r, cx + r, cy + r], outline=rgba(theme.accent, 0.11 * a), width=1)
+        draw.line([(0, cy), (w, cy)], fill=rgba(theme.accent, 0.08 * a), width=1)
+        draw.line([(cx, 0), (cx, h)], fill=rgba(theme.accent, 0.08 * a), width=1)
+        # Sweeping sonar line
+        ang = (global_t * 0.85) % (2.0 * math.pi)
+        rx = cx + int(math.cos(ang) * w * 0.6)
+        ry = cy + int(math.sin(ang) * w * 0.6)
+        draw.line([(cx, cy), (rx, ry)], fill=rgba(theme.accent, 0.24 * a), width=max(1, int(2 * s)))
+        # Faint trail cone
+        for k in range(1, 5):
+            ka = ang - k * 0.06
+            tx = cx + int(math.cos(ka) * w * 0.6)
+            ty = cy + int(math.sin(ka) * w * 0.6)
+            draw.line([(cx, cy), (tx, ty)], fill=rgba(theme.accent, (0.14 - k * 0.025) * a), width=max(1, int(2 * s)))
+
+    elif pat == "blueprint_lines":
+        step = max(36, int(56 * s))
+        for gx in range(0, w, step):
+            draw.line([(gx, 0), (gx, h)], fill=rgba(theme.accent, 0.09 * a), width=1)
+        for gy in range(0, h, step):
+            draw.line([(0, gy), (w, gy)], fill=rgba(theme.accent, 0.09 * a), width=1)
+        # Subtle moving scan bar
+        sy = int((global_t * 55) % (h + 120)) - 60
+        draw.line([(0, sy), (w, sy)], fill=rgba(theme.accent, 0.18 * a), width=max(1, int(2 * s)))
+
+    elif pat == "floating_particles":
+        for i in range(28):
+            px = int(((i * 97.3 + global_t * (12 + (i % 7) * 5)) % (w + 40)) - 20)
+            py = int(((i * 61.7 - global_t * (10 + (i % 5) * 4)) % (h + 40)) - 20)
+            pr = max(1, int((1.5 + (i % 4) * 0.9) * s))
+            col = theme.accent if i % 3 != 0 else theme.secondary
+            tw = 0.22 + 0.18 * math.sin(global_t * 2.1 + i)
+            draw.ellipse([px - pr, py - pr, px + pr, py + pr], fill=rgba(col, tw * a))
+
+    else:  # film_grain
+        rng = np.random.default_rng(int(global_t * 12))
+        for _ in range(42):
+            gx = int(rng.integers(0, w))
+            gy = int(rng.integers(0, h))
+            gl = int(rng.integers(1, max(2, int(3 * s))))
+            draw.rectangle([gx, gy, gx + gl, gy + gl], fill=rgba(theme.ink, 0.08 * a))
 
 
 # ---------------------------------------------------------------------------
-# Camera motion (smooth Ken Burns crop)
+# Fast Ken Burns Camera Crop
 # ---------------------------------------------------------------------------
-def apply_ken_burns(
+def apply_camera_motion(
     img: Image.Image,
     out_w: int,
     out_h: int,
     progress: float,
-    camera: Dict[str, Any],
+    movement: str = "punch_in",
+    start_zoom: float = 1.02,
+    end_zoom: float = 1.18,
 ) -> Image.Image:
-    movement = str(camera.get("movement", "zoom_in")).lower()
-    start_z = float(camera.get("start_zoom", 1.02))
-    end_z = float(camera.get("end_zoom", 1.15))
     p = ease_in_out_cubic(progress)
-
-    if movement == "zoom_out" and start_z < end_z:
-        start_z, end_z = end_z, start_z
-    zoom = start_z + (end_z - start_z) * p
-    zoom = max(1.0, zoom)
+    mv = movement.lower()
+    if mv in ("zoom_out", "punch_out") and start_zoom < end_zoom:
+        start_zoom, end_zoom = end_zoom, start_zoom
+    zoom = max(1.0, start_zoom + (end_zoom - start_zoom) * p)
 
     src_w, src_h = img.size
     target_ar = out_w / out_h
-    src_ar = src_w / src_h
-
-    if src_ar >= target_ar:
-        base_h = float(src_h)
-        base_w = base_h * target_ar
+    if src_w / src_h >= target_ar:
+        base_h, base_w = float(src_h), float(src_h) * target_ar
     else:
-        base_w = float(src_w)
-        base_h = base_w / target_ar
+        base_w, base_h = float(src_w), float(src_w) / target_ar
+    crop_w, crop_h = base_w / zoom, base_h / zoom
+    max_dx, max_dy = max(0.0, src_w - crop_w), max(0.0, src_h - crop_h)
 
-    crop_w = base_w / zoom
-    crop_h = base_h / zoom
+    cx, cy = 0.5, 0.48
+    if mv == "pan_right":
+        cx = 0.14 + 0.72 * p
+    elif mv == "pan_left":
+        cx = 0.86 - 0.72 * p
+    elif mv == "pan_up":
+        cy = 0.82 - 0.62 * p
+    elif mv == "pan_down":
+        cy = 0.18 + 0.62 * p
+    elif mv == "drift_in":
+        cx, cy = 0.36 + 0.28 * p, 0.40 + 0.16 * p
 
-    max_dx = max(0.0, src_w - crop_w)
-    max_dy = max(0.0, src_h - crop_h)
-
-    # Default center
-    cx = 0.5
-    cy = 0.5
-    if movement == "pan_right":
-        cx = 0.15 + 0.70 * p
-        cy = 0.48
-    elif movement == "pan_left":
-        cx = 0.85 - 0.70 * p
-        cy = 0.48
-    elif movement == "pan_up":
-        cx = 0.50
-        cy = 0.80 - 0.60 * p
-    elif movement == "pan_down":
-        cx = 0.50
-        cy = 0.20 + 0.60 * p
-    elif movement == "drift_in":
-        cx = 0.38 + 0.24 * p
-        cy = 0.44 + 0.12 * p
-    else:  # zoom_in / zoom_out subtle center drift
-        cx = 0.50 + 0.04 * (p - 0.5)
-        cy = 0.46
-
-    x0 = max_dx * clamp(cx)
-    y0 = max_dy * clamp(cy)
-
-    return img.resize(
-        (out_w, out_h),
-        resample=Image.Resampling.BILINEAR,
-        box=(x0, y0, x0 + crop_w, y0 + crop_h),
-    )
+    x0, y0 = max_dx * clamp(cx), max_dy * clamp(cy)
+    return img.resize((out_w, out_h), Image.Resampling.BILINEAR, box=(x0, y0, x0 + crop_w, y0 + crop_h))
 
 
 # ---------------------------------------------------------------------------
-# Overlay renderers (Pillow RGBA layer composited smoothly onto RGB frame)
+# Beat Layout Renderers (4 Fast-Paced Alternating Layouts + Charts)
 # ---------------------------------------------------------------------------
 def draw_top_chrome(
     draw: ImageDraw.ImageDraw,
     w: int,
     h: int,
     scene: PreparedScene,
-    local_t: float,
     global_progress: float,
-    theme: Dict[str, Tuple[int, int, int]],
+    theme: Theme,
 ) -> None:
     s = w / 1280.0
-    pad_x = int(42 * s)
-    top_y = int(28 * s)
+    pad_x = int(38 * s)
+    top_y = int(24 * s)
 
-    # Global film progress hairline at very top
-    bar_h = max(3, int(4 * s))
-    draw.rectangle([0, 0, w, bar_h], fill=rgba(theme["subtle_grid"], 0.65))
-    draw.rectangle([0, 0, int(w * clamp(global_progress)), bar_h], fill=rgba(theme["accent"], 0.95))
-
-    alpha = ease_out_cubic(local_t / 0.45)
+    # Progress bar along top edge
+    bar_h = max(4, int(5 * s))
+    draw.rectangle([0, 0, w, bar_h], fill=rgba(theme.panel, 0.85))
+    draw.rectangle([0, 0, int(w * clamp(global_progress)), bar_h], fill=rgba(theme.accent, 0.98))
 
     chapter = str(scene.data.get("chapter", "")).upper()
     if chapter:
-        font_ch = get_font("mono_bold", int(16 * s))
-        tw, th = text_size(draw, chapter, font_ch)
-        pill_pad_x = int(14 * s)
-        pill_pad_y = int(8 * s)
+        fc = get_font("mono_bold", int(15 * s))
+        tw, th = text_size(draw, chapter, fc)
+        dot_r = int(4 * s)
+        pw = tw + int(42 * s)
+        ph = th + int(16 * s)
         draw.rounded_rectangle(
-            [pad_x, top_y, pad_x + tw + pill_pad_x * 2 + int(12 * s), top_y + th + pill_pad_y * 2],
+            [pad_x, top_y, pad_x + pw, top_y + ph],
             radius=int(4 * s),
-            fill=rgba(theme["panel"], 0.78 * alpha),
-            outline=rgba(theme["accent"], 0.55 * alpha),
+            fill=rgba(theme.panel, 0.88),
+            outline=rgba(theme.accent, 0.68),
             width=max(1, int(1.5 * s)),
         )
-        # Small amber marker dot
-        dot_r = int(4 * s)
-        dot_cx = pad_x + pill_pad_x + dot_r
-        dot_cy = top_y + pill_pad_y + th // 2
         draw.ellipse(
-            [dot_cx - dot_r, dot_cy - dot_r, dot_cx + dot_r, dot_cy + dot_r],
-            fill=rgba(theme["accent"], alpha),
+            [pad_x + int(12 * s), top_y + ph // 2 - dot_r, pad_x + int(12 * s) + dot_r * 2, top_y + ph // 2 + dot_r],
+            fill=rgba(theme.secondary, 1.0),
         )
-        draw.text(
-            (dot_cx + dot_r + int(8 * s), top_y + pill_pad_y - int(1 * s)),
-            chapter,
-            font=font_ch,
-            fill=rgba(theme["ink"], alpha),
-        )
+        draw.text((pad_x + int(28 * s), top_y + int(7 * s)), chapter, font=fc, fill=rgba(theme.ink, 0.98))
 
     badge = str(scene.data.get("badge", "")).upper()
     if badge:
-        font_b = get_font("mono_bold", int(14 * s))
-        bw, bh = text_size(draw, badge, font_b)
+        fb = get_font("mono_bold", int(13 * s))
+        bw, bh = text_size(draw, badge, fb)
         bx = w - pad_x - bw - int(22 * s)
         draw.rounded_rectangle(
             [bx, top_y + int(2 * s), w - pad_x, top_y + bh + int(16 * s)],
             radius=int(4 * s),
-            fill=rgba(theme["panel"], 0.88 * alpha),
-            outline=rgba(theme["panel_border"], 0.72 * alpha),
+            fill=rgba(theme.panel, 0.90),
+            outline=rgba(theme.panel_border, 0.82),
             width=1,
         )
-        draw.text(
-            (bx + int(11 * s), top_y + int(8 * s)),
-            badge,
-            font=font_b,
-            fill=rgba(theme["ink"], 0.88 * alpha),
-        )
-
-
-def draw_hero_title(
-    draw: ImageDraw.ImageDraw,
-    w: int,
-    h: int,
-    kt: Dict[str, Any],
-    local_t: float,
-    theme: Dict[str, Tuple[int, int, int]],
-) -> None:
-    s = w / 1280.0
-    p = ease_out_cubic((local_t - 0.15) / 0.85)
-    if p <= 0.01:
-        return
-    offset_y = int((1.0 - p) * 28 * s)
-
-    kicker = str(kt.get("kicker", "")).upper()
-    headline = str(kt.get("headline", "")).upper()
-    subtext = str(kt.get("subtext", ""))
-
-    center_x = w // 2
-    cy = int(h * 0.43) + offset_y
-
-    fk = get_font("mono_bold", int(19 * s))
-    fh = get_font("serif_bold", int(68 * s))
-    fs = get_font("mono_bold", int(17 * s))
-
-    lines = wrap_text(draw, headline, fh, int(w * 0.80)) if headline else []
-    line_h = int(76 * s)
-    head_h = len(lines) * line_h
-    head_w = max((text_size(draw, ln, fh)[0] for ln in lines), default=0)
-    sub_w = text_size(draw, subtext, fs)[0] if subtext else 0
-    k_w = text_size(draw, kicker, fk)[0] if kicker else 0
-
-    # Frosted dark cinema scrim behind hero title so text pops over bright archival skies
-    box_w = min(int(w * 0.90), max(head_w, sub_w, k_w) + int(88 * s))
-    box_y0 = cy - head_h // 2 - int(58 * s)
-    box_y1 = cy + head_h // 2 + int(68 * s)
-    draw.rounded_rectangle(
-        [center_x - box_w // 2, box_y0, center_x + box_w // 2, box_y1],
-        radius=int(10 * s),
-        fill=rgba(theme["panel"], 0.70 * p),
-        outline=rgba(theme["panel_border"], 0.38 * p),
-        width=1,
-    )
-
-    if kicker:
-        draw.text((center_x - k_w // 2, box_y0 + int(22 * s)), kicker, font=fk, fill=rgba(theme["accent"], p))
-
-    if lines:
-        y0 = cy - head_h // 2 - int(4 * s)
-        for line in lines:
-            lw, _ = text_size(draw, line, fh)
-            draw.text((center_x - lw // 2 + 2, y0 + 3), line, font=fh, fill=rgba((0, 0, 0), 0.75 * p))
-            draw.text((center_x - lw // 2, y0), line, font=fh, fill=rgba(theme["ink"], p))
-            y0 += line_h
-        rule_w = int(260 * s * ease_out_cubic((local_t - 0.35) / 0.75))
-        draw.rectangle(
-            [center_x - rule_w // 2, y0 + int(8 * s), center_x + rule_w // 2, y0 + int(12 * s)],
-            fill=rgba(theme["accent"], 0.96 * p),
-        )
-        sub_y = y0 + int(24 * s)
-    else:
-        sub_y = cy
-
-    if subtext:
-        p_sub = ease_out_cubic((local_t - 0.55) / 0.75)
-        draw.text((center_x - sub_w // 2, sub_y), subtext, font=fs, fill=rgba(theme["ink"], 0.88 * p_sub))
-
-
-def draw_kinetic_card(
-    draw: ImageDraw.ImageDraw,
-    w: int,
-    h: int,
-    kt: Dict[str, Any],
-    local_t: float,
-    scene_dur: float,
-    theme: Dict[str, Tuple[int, int, int]],
-) -> None:
-    s = w / 1280.0
-    appear_t = 0.45
-    fade_in = ease_out_cubic((local_t - appear_t) / 0.55)
-    fade_out = 1.0 - ease_in_out_cubic((local_t - (scene_dur - 0.75)) / 0.55)
-    alpha = clamp(fade_in * fade_out)
-    if alpha <= 0.01:
-        return
-
-    style = str(kt.get("style", "fade_up"))
-    dx, dy = 0, 0
-    if style == "slide_left":
-        dx = int((1.0 - ease_out_cubic((local_t - appear_t) / 0.6)) * -44 * s)
-    elif style == "fade_up":
-        dy = int((1.0 - ease_out_cubic((local_t - appear_t) / 0.6)) * 28 * s)
-
-    kicker = str(kt.get("kicker", "")).upper()
-    stat = str(kt.get("stat", ""))
-    stat_label = str(kt.get("stat_label", "")).upper()
-    headline = str(kt.get("headline", "")).upper()
-    subtext = str(kt.get("subtext", ""))
-
-    # Animate numeric count-up inside stat string
-    count_p = ease_out_cubic((local_t - appear_t) / 1.1)
-    stat_display = format_number_like(stat, count_p) if stat else ""
-
-    fk = get_font("mono_bold", int(15 * s))
-    fstat = get_font("serif_bold", int(64 * s))
-    fhead = get_font("serif_bold", int(46 * s))
-    flabel = get_font("sans_bold", int(19 * s))
-    fsub = get_font("sans", int(17 * s))
-
-    card_w = int(430 * s)
-    card_x = int(44 * s) + dx
-    inner_w = card_w - int(52 * s)
-
-    # Pre-measure card height dynamically
-    total_h = int(34 * s)
-    if kicker:
-        total_h += int(26 * s)
-    if stat_display:
-        total_h += int(72 * s)
-    elif headline:
-        h_lines = wrap_text(draw, headline, fhead, inner_w)
-        total_h += len(h_lines) * int(52 * s) + int(6 * s)
-    if stat_label:
-        total_h += int(28 * s)
-    if subtext:
-        s_lines = wrap_text(draw, subtext, fsub, inner_w)
-        total_h += len(s_lines) * int(23 * s) + int(10 * s)
-    total_h += int(18 * s)
-
-    card_y = int(h * 0.56) - total_h + dy
-    if card_y < int(96 * s):
-        card_y = int(96 * s) + dy
-
-    # Optional accent override ("amber", "teal", "crimson", "slate")
-    accent_key = CHART_COLOR_KEYS.get(str(kt.get("accent", "amber")).lower(), "accent")
-    accent_col = theme[accent_key]
-    draw.rounded_rectangle(
-        [card_x, card_y, card_x + card_w, card_y + total_h],
-        radius=int(6 * s),
-        fill=rgba(theme["panel"], 0.84 * alpha),
-        outline=rgba(theme["panel_border"], 0.65 * alpha),
-        width=1,
-    )
-    # Left accent bar
-    draw.rectangle(
-        [card_x, card_y + int(10 * s), card_x + int(6 * s), card_y + total_h - int(10 * s)],
-        fill=rgba(accent_col, 0.96 * alpha),
-    )
-
-    tx = card_x + int(28 * s)
-    ty = card_y + int(22 * s)
-
-    if kicker:
-        draw.text((tx, ty), kicker, font=fk, fill=rgba(accent_col, alpha))
-        ty += int(26 * s)
-
-    if stat_display:
-        draw.text((tx, ty - int(4 * s)), stat_display, font=fstat, fill=rgba(theme["ink"], alpha))
-        ty += int(72 * s)
-    elif headline:
-        for line in wrap_text(draw, headline, fhead, inner_w):
-            draw.text((tx, ty), line, font=fhead, fill=rgba(theme["ink"], alpha))
-            ty += int(52 * s)
-        ty += int(6 * s)
-
-    if stat_label:
-        draw.text((tx, ty), stat_label, font=flabel, fill=rgba(theme["ink"], 0.92 * alpha))
-        ty += int(28 * s)
-
-    if subtext:
-        draw.line(
-            [(tx, ty + int(2 * s)), (tx + int(110 * s), ty + int(2 * s))],
-            fill=rgba(accent_col, 0.55 * alpha),
-            width=max(1, int(2 * s)),
-        )
-        ty += int(12 * s)
-        for line in wrap_text(draw, subtext, fsub, inner_w):
-            draw.text((tx, ty), line, font=fsub, fill=rgba(theme["muted"], alpha))
-            ty += int(23 * s)
-
-
-def draw_line_chart(
-    draw: ImageDraw.ImageDraw,
-    w: int,
-    h: int,
-    chart: Dict[str, Any],
-    local_t: float,
-    scene_dur: float,
-    theme: Dict[str, Tuple[int, int, int]],
-) -> None:
-    s = w / 1280.0
-    points = chart.get("points", [])
-    if len(points) < 2:
-        return
-
-    alpha = clamp(ease_out_cubic(local_t / 0.55) * (1.0 - ease_in_out_cubic((local_t - (scene_dur - 0.6)) / 0.45)))
-    if alpha <= 0.01:
-        return
-
-    panel_x0, panel_y0 = int(68 * s), int(96 * s)
-    panel_x1, panel_y1 = w - int(68 * s), int(h - 148 * s)
-    draw.rounded_rectangle(
-        [panel_x0, panel_y0, panel_x1, panel_y1],
-        radius=int(8 * s),
-        fill=rgba(theme["panel"], 0.86 * alpha),
-        outline=rgba(theme["panel_border"], 0.65 * alpha),
-        width=max(1, int(1.5 * s)),
-    )
-
-    ftitle = get_font("serif_bold", int(30 * s))
-    fsub = get_font("sans", int(16 * s))
-    flabel = get_font("mono_bold", int(14 * s))
-    fnote = get_font("sans_bold", int(13 * s))
-
-    tx = panel_x0 + int(38 * s)
-    ty = panel_y0 + int(24 * s)
-    draw.text((tx, ty), str(chart.get("title", "")).upper(), font=ftitle, fill=rgba(theme["ink"], alpha))
-    draw.text((tx, ty + int(38 * s)), str(chart.get("subtitle", "")), font=fsub, fill=rgba(theme["muted"], alpha))
-
-    # Plot bounds
-    px0 = panel_x0 + int(76 * s)
-    px1 = panel_x1 - int(58 * s)
-    py0 = panel_y0 + int(112 * s)
-    py1 = panel_y1 - int(64 * s)
-    pw = max(1, px1 - px0)
-    ph = max(1, py1 - py0)
-
-    vals = [float(p.get("value", 0)) for p in points]
-    unit = str(chart.get("unit", ""))
-    if chart.get("max_value") is not None:
-        vmax = max(1.0, float(chart["max_value"]))
-    elif unit == "%":
-        vmax = max(100.0, max(vals))
-    else:
-        vmax = max(1.0, max(vals) * 1.15)
-    line_col_key = CHART_COLOR_KEYS.get(str(chart.get("color", "amber")).lower(), "accent")
-    line_col = theme[line_col_key]
-    y_steps = chart.get("y_ticks") or [0, 25, 50, 75, 100]
-
-    # Horizontal gridlines & Y ticks
-    if chart.get("y_ticks"):
-        for val_tick in y_steps:
-            frac_y = clamp(float(val_tick) / vmax)
-            gy = int(py1 - frac_y * ph)
-            draw.line([(px0, gy), (px1, gy)], fill=rgba(theme["subtle_grid"], 0.85 * alpha), width=1)
-            tick_str = f"{int(val_tick) if float(val_tick).is_integer() else val_tick}{unit}"
-            tw, th = text_size(draw, tick_str, flabel)
-            draw.text((px0 - tw - int(12 * s), gy - th // 2), tick_str, font=flabel, fill=rgba(theme["muted"], 0.85 * alpha))
-    else:
-        for pct in (0, 25, 50, 75, 100):
-            gy = int(py1 - (pct / 100.0) * ph)
-            draw.line([(px0, gy), (px1, gy)], fill=rgba(theme["subtle_grid"], 0.85 * alpha), width=1)
-            tick_str = f"{int(round(vmax * pct / 100.0))}{unit}"
-            tw, th = text_size(draw, tick_str, flabel)
-            draw.text((px0 - tw - int(12 * s), gy - th // 2), tick_str, font=flabel, fill=rgba(theme["muted"], 0.85 * alpha))
-
-    # Compute screen coordinates
-    coords: List[Tuple[float, float]] = []
-    for i, pt in enumerate(points):
-        cx = px0 + (i / (len(points) - 1)) * pw
-        cy = py1 - (clamp(float(pt.get("value", 0)) / vmax) * ph)
-        coords.append((cx, cy))
-
-    # Progress of line reveal over ~70% of narration window
-    anim_end = max(2.2, scene_dur * 0.72)
-    prog = ease_in_out_cubic((local_t - 0.5) / (anim_end - 0.5))
-    exact_idx = prog * (len(coords) - 1)
-    full_segs = int(math.floor(exact_idx))
-    frac = exact_idx - full_segs
-
-    visible_pts: List[Tuple[float, float]] = list(coords[: full_segs + 1])
-    if full_segs < len(coords) - 1:
-        x_a, y_a = coords[full_segs]
-        x_b, y_b = coords[full_segs + 1]
-        visible_pts.append((x_a + (x_b - x_a) * frac, y_a + (y_b - y_a) * frac))
-
-    if len(visible_pts) >= 2:
-        # Soft filled area under curve
-        poly = [(visible_pts[0][0], py1)] + visible_pts + [(visible_pts[-1][0], py1)]
-        draw.polygon(poly, fill=rgba(line_col, 0.16 * alpha))
-        # Glow stroke + main stroke
-        draw.line(visible_pts, fill=rgba(line_col, 0.35 * alpha), width=max(5, int(10 * s)), joint="curve")
-        draw.line(visible_pts, fill=rgba(line_col, 0.98 * alpha), width=max(2, int(4 * s)), joint="curve")
-
-    # Milestone nodes & X-axis labels
-    for i, (pt, (cx, cy)) in enumerate(zip(points, coords)):
-        lbl = str(pt.get("label", ""))
-        lw, _ = text_size(draw, lbl, flabel)
-        draw.text((cx - lw / 2, py1 + int(16 * s)), lbl, font=flabel, fill=rgba(theme["muted"], alpha))
-
-        node_p = clamp((exact_idx - i + 0.15) / 0.25)
-        if node_p > 0.01:
-            r = int((5 + 2 * (1.0 - node_p)) * s)
-            col = theme["danger"] if i == len(points) - 1 else line_col
-            draw.ellipse([cx - r - 2, cy - r - 2, cx + r + 2, cy + r + 2], fill=rgba(theme["panel"], alpha))
-            draw.ellipse([cx - r, cy - r, cx + r, cy + r], fill=rgba(col, node_p * alpha))
-            note = str(pt.get("note", ""))
-            if note:
-                nw, nh = text_size(draw, note, fnote)
-                ny = cy - nh - int(24 * s) if cy - nh - int(28 * s) > py0 else cy + int(16 * s)
-                nx = clamp(cx - nw / 2, px0 + 4, px1 - nw - 4)
-                draw.rounded_rectangle(
-                    [nx - int(5 * s), ny - int(3 * s), nx + nw + int(5 * s), ny + nh + int(3 * s)],
-                    radius=int(3 * s),
-                    fill=rgba(theme["panel"], 0.85 * node_p * alpha),
-                )
-                draw.text((nx, ny), note, font=fnote, fill=rgba(theme["ink"], 0.95 * node_p * alpha))
-
-
-def draw_bar_chart(
-    draw: ImageDraw.ImageDraw,
-    w: int,
-    h: int,
-    chart: Dict[str, Any],
-    local_t: float,
-    scene_dur: float,
-    theme: Dict[str, Tuple[int, int, int]],
-) -> None:
-    s = w / 1280.0
-    bars = chart.get("bars", [])
-    if not bars:
-        return
-
-    alpha = clamp(ease_out_cubic(local_t / 0.55) * (1.0 - ease_in_out_cubic((local_t - (scene_dur - 0.6)) / 0.45)))
-    if alpha <= 0.01:
-        return
-
-    panel_x0, panel_y0 = int(68 * s), int(96 * s)
-    panel_x1, panel_y1 = w - int(68 * s), int(h - 148 * s)
-    draw.rounded_rectangle(
-        [panel_x0, panel_y0, panel_x1, panel_y1],
-        radius=int(8 * s),
-        fill=rgba(theme["panel"], 0.87 * alpha),
-        outline=rgba(theme["panel_border"], 0.65 * alpha),
-        width=max(1, int(1.5 * s)),
-    )
-
-    ftitle = get_font("serif_bold", int(30 * s))
-    fsub = get_font("sans", int(16 * s))
-    flabel = get_font("sans_bold", int(19 * s))
-    fval = get_font("serif_bold", int(28 * s))
-    fnote = get_font("mono_bold", int(13 * s))
-
-    tx = panel_x0 + int(38 * s)
-    ty = panel_y0 + int(24 * s)
-    draw.text((tx, ty), str(chart.get("title", "")).upper(), font=ftitle, fill=rgba(theme["ink"], alpha))
-    draw.text((tx, ty + int(38 * s)), str(chart.get("subtitle", "")), font=fsub, fill=rgba(theme["muted"], alpha))
-
-    max_val = float(chart.get("max_value") or max(float(b.get("value", 1)) for b in bars) * 1.1)
-    area_top = panel_y0 + int(108 * s)
-    area_bot = panel_y1 - int(32 * s)
-    row_h = (area_bot - area_top) / len(bars)
-
-    label_x = panel_x0 + int(38 * s)
-    bar_x0 = panel_x0 + int(265 * s)
-    bar_x1 = panel_x1 - int(175 * s)
-    bar_max_w = max(10, bar_x1 - bar_x0)
-    bar_h = min(int(42 * s), int(row_h * 0.56))
-
-    for i, bar in enumerate(bars):
-        cy = area_top + i * row_h + row_h / 2
-        stagger_t = 0.45 + i * 0.55
-        p = ease_out_cubic((local_t - stagger_t) / 1.15)
-        val = float(bar.get("value", 0))
-        color_key = CHART_COLOR_KEYS.get(str(bar.get("color", "amber")).lower(), "accent")
-        bar_col = theme[color_key]
-
-        # Label & note
-        draw.text((label_x, cy - int(20 * s)), str(bar.get("label", "")), font=flabel, fill=rgba(theme["ink"], alpha))
-        note = str(bar.get("note", ""))
-        if note:
-            draw.text((label_x, cy + int(5 * s)), note, font=fnote, fill=rgba(theme["muted"], 0.9 * alpha))
-
-        # Track background
-        by0 = int(cy - bar_h / 2)
-        by1 = int(cy + bar_h / 2)
-        draw.rounded_rectangle(
-            [bar_x0, by0, bar_x1, by1],
-            radius=int(4 * s),
-            fill=rgba(theme["subtle_grid"], 0.55 * alpha),
-        )
-        # Animated fill bar
-        cur_w = int(bar_max_w * clamp(val / max_val) * p)
-        if cur_w > 4:
-            draw.rounded_rectangle(
-                [bar_x0, by0, bar_x0 + cur_w, by1],
-                radius=int(4 * s),
-                fill=rgba(bar_col, 0.94 * alpha),
-            )
-
-        # Animated count-up number
-        val_str = f"{int(round(val * p)):,}"
-        draw.text((bar_x1 + int(20 * s), cy - int(16 * s)), val_str, font=fval, fill=rgba(theme["ink"], alpha))
-
-
-def draw_fallback_editorial(
-    draw: ImageDraw.ImageDraw,
-    w: int,
-    h: int,
-    scene: PreparedScene,
-    local_t: float,
-    theme: Dict[str, Tuple[int, int, int]],
-) -> None:
-    """Clean animated typography + framing marks when an archival image fails to load."""
-    s = w / 1280.0
-    alpha = ease_out_cubic(local_t / 0.65)
-    # Corner registration brackets (documentary evidence-board vibe)
-    m = int(42 * s)
-    bl = int(26 * s)
-    c = rgba(theme["accent"], 0.45 * alpha)
-    lw = max(2, int(2 * s))
-    for (x, y, sx, sy) in [
-        (m, m + int(46 * s), 1, 1),
-        (w - m, m + int(46 * s), -1, 1),
-        (m, h - int(120 * s), 1, -1),
-        (w - m, h - int(120 * s), -1, -1),
-    ]:
-        draw.line([(x, y), (x + sx * bl, y)], fill=c, width=lw)
-        draw.line([(x, y), (x, y + sy * bl)], fill=c, width=lw)
-
-    # Subtle drifting diagonal light line
-    sweep = ((local_t * 48) % (w + h)) - h * 0.5
-    draw.line(
-        [(sweep, 0), (sweep + h * 0.45, h)],
-        fill=rgba(theme["accent"], 0.06),
-        width=max(2, int(22 * s)),
-    )
+        draw.text((bx + int(11 * s), top_y + int(8 * s)), badge, font=fb, fill=rgba(theme.accent, 0.96))
 
 
 def draw_captions(
@@ -1310,136 +1083,523 @@ def draw_captions(
     h: int,
     scene: PreparedScene,
     audio_t: float,
-    theme: Dict[str, Tuple[int, int, int]],
+    theme: Theme,
 ) -> None:
     if audio_t < -0.05 or audio_t > scene.audio_duration + 0.35:
         return
-    active_chunk: Optional[CaptionChunk] = None
+    active = None
     for ch in scene.captions:
         if ch.start - 0.05 <= audio_t <= ch.end + 0.12:
-            active_chunk = ch
+            active = ch
             break
-    if not active_chunk:
+    if not active:
         return
 
     s = w / 1280.0
     font = get_font("sans_bold", int(24 * s))
-    max_text_w = int(w * 0.80)
-    lines = wrap_text(draw, active_chunk.text, font, max_text_w)
+    lines = wrap_text(draw, active.text, font, int(w * 0.82))
     if not lines:
         return
-
-    line_h = int(32 * s)
-    box_pad_x = int(24 * s)
-    box_pad_y = int(12 * s)
     widths = [text_size(draw, ln, font)[0] for ln in lines]
-    max_lw = max(widths)
+    line_h = int(32 * s)
+    box_pad_x, box_pad_y = int(24 * s), int(11 * s)
     total_h = len(lines) * line_h
-
     cx = w // 2
-    box_y1 = h - int(42 * s)
-    box_y0 = box_y1 - total_h - box_pad_y * 2
-    box_x0 = cx - max_lw // 2 - box_pad_x
-    box_x1 = cx + max_lw // 2 + box_pad_x
+    by1 = h - int(36 * s)
+    by0 = by1 - total_h - box_pad_y * 2
+    bx0 = cx - max(widths) // 2 - box_pad_x
+    bx1 = cx + max(widths) // 2 + box_pad_x
 
     draw.rounded_rectangle(
-        [box_x0, box_y0, box_x1, box_y1],
+        [bx0, by0, bx1, by1],
         radius=int(8 * s),
-        fill=rgba((8, 12, 18), 0.78),
-        outline=rgba(theme["panel_border"], 0.28),
+        fill=rgba(theme.primary_bg, 0.84),
+        outline=rgba(theme.accent, 0.30),
         width=1,
     )
 
-    # Highlight currently spoken word inside the caption chunk
-    word_idx = 0
+    wi = 0
+    space_w = text_size(draw, " ", font)[0]
     for li, ln in enumerate(lines):
-        tokens = ln.split()
-        lw = widths[li]
-        cur_x = cx - lw // 2
-        cur_y = box_y0 + box_pad_y + li * line_h
-        space_w = text_size(draw, " ", font)[0]
-        for tok in tokens:
-            is_active = False
-            if word_idx < len(active_chunk.words):
-                wt = active_chunk.words[word_idx]
-                is_active = wt.start - 0.04 <= audio_t <= wt.end + 0.08
-            color = theme["accent"] if is_active else theme["ink"]
-            draw.text((cur_x + 1, cur_y + 1), tok, font=font, fill=rgba((0, 0, 0), 0.75))
-            draw.text((cur_x, cur_y), tok, font=font, fill=rgba(color, 1.0))
-            tw = text_size(draw, tok, font)[0]
-            cur_x += tw + space_w
-            word_idx += 1
+        cur_x = cx - widths[li] // 2
+        cur_y = by0 + box_pad_y + li * line_h
+        for tok in ln.split():
+            is_hi = False
+            if wi < len(active.words):
+                _, ws, we = active.words[wi]
+                is_hi = ws - 0.04 <= audio_t <= we + 0.08
+            col = theme.accent if is_hi else theme.ink
+            draw.text((cur_x + 1, cur_y + 1), tok, font=font, fill=rgba((0, 0, 0), 0.78))
+            draw.text((cur_x, cur_y), tok, font=font, fill=rgba(col, 1.0))
+            cur_x += text_size(draw, tok, font)[0] + space_w
+            wi += 1
 
 
-def draw_credit(
+def draw_beat_full_image_zoom(
+    base_frame: Image.Image,
     draw: ImageDraw.ImageDraw,
     w: int,
     h: int,
-    scene: PreparedScene,
-    local_t: float,
-    theme: Dict[str, Tuple[int, int, int]],
+    beat: PreparedBeat,
+    bt: float,
+    theme: Theme,
 ) -> None:
-    credit = str(scene.data.get("image_credit", ""))
-    if not credit or scene.image_failed:
+    s = w / 1280.0
+    p = ease_out_cubic(bt / 0.38)
+    accent = theme.color(beat.data.get("accent"))
+
+    # Crisp tactical corner reticles
+    m, bl = int(38 * s), int(22 * s)
+    c = rgba(accent, 0.65 * p)
+    for (x, y, sx, sy) in [
+        (m, int(86 * s), 1, 1),
+        (w - m, int(86 * s), -1, 1),
+        (m, h - int(118 * s), 1, -1),
+        (w - m, h - int(118 * s), -1, -1),
+    ]:
+        draw.line([(x, y), (x + sx * bl, y)], fill=c, width=max(2, int(2 * s)))
+        draw.line([(x, y), (x, y + sy * bl)], fill=c, width=max(2, int(2 * s)))
+
+    headline = str(beat.data.get("headline", "")).upper().strip()
+    kicker = str(beat.data.get("kicker", "")).upper().strip()
+    subtext = str(beat.data.get("subtext", "")).strip()
+    if not headline and not kicker:
+        return
+
+    fh = get_font("serif_bold", int(64 * s if beat.data.get("hero") else 52 * s))
+    fk = get_font("mono_bold", int(16 * s))
+    fs = get_font("sans_bold", int(19 * s))
+    lines = wrap_text(draw, headline, fh, int(w * 0.78)) if headline else []
+    lh = int(72 * s if beat.data.get("hero") else 58 * s)
+    head_h = len(lines) * lh
+    head_w = max((text_size(draw, ln, fh)[0] for ln in lines), default=0)
+    kw = text_size(draw, kicker, fk)[0] if kicker else 0
+    sw = text_size(draw, subtext, fs)[0] if subtext else 0
+
+    box_w = min(int(w * 0.88), max(head_w, kw, sw) + int(80 * s))
+    cy = int(h * (0.45 if beat.data.get("hero") else 0.48)) + int((1.0 - p) * 24 * s)
+    by0 = cy - head_h // 2 - int(48 * s)
+    by1 = cy + head_h // 2 + int(56 * s if subtext else 28 * s)
+    cx = w // 2
+    draw.rounded_rectangle(
+        [cx - box_w // 2, by0, cx + box_w // 2, by1],
+        radius=int(8 * s),
+        fill=rgba(theme.panel, 0.74 * p),
+        outline=rgba(accent, 0.55 * p),
+        width=max(1, int(1.5 * s)),
+    )
+    if kicker:
+        draw.text((cx - kw // 2, by0 + int(16 * s)), kicker, font=fk, fill=rgba(accent, p))
+    y0 = cy - head_h // 2 - int(4 * s)
+    for ln in lines:
+        lw = text_size(draw, ln, fh)[0]
+        draw.text((cx - lw // 2 + 2, y0 + 2), ln, font=fh, fill=rgba((0, 0, 0), 0.78 * p))
+        draw.text((cx - lw // 2, y0), ln, font=fh, fill=rgba(theme.ink, p))
+        y0 += lh
+    rule_w = int(min(240, box_w * 0.5) * s * ease_out_cubic((bt - 0.12) / 0.45))
+    draw.rectangle([cx - rule_w // 2, y0 + int(4 * s), cx + rule_w // 2, y0 + int(8 * s)], fill=rgba(accent, 0.96 * p))
+    if subtext:
+        draw.text((cx - sw // 2, y0 + int(18 * s)), subtext, font=fs, fill=rgba(theme.muted, p))
+
+
+def draw_beat_split_screen(
+    base_rgb: Image.Image,
+    draw: ImageDraw.ImageDraw,
+    w: int,
+    h: int,
+    beat: PreparedBeat,
+    bt: float,
+    theme: Theme,
+) -> Image.Image:
+    s = w / 1280.0
+    side = str(beat.data.get("side", "left")).lower()
+    accent = theme.color(beat.data.get("accent"))
+    split_x = int(w * 0.50)
+
+    # Paste sharp animated image panel into one half
+    prog = clamp(bt / max(0.05, beat.duration))
+    panel_w = split_x
+    panel_h = h
+    if beat.base_image is not None:
+        cropped = apply_camera_motion(
+            beat.base_image,
+            panel_w,
+            panel_h,
+            prog,
+            movement=str(beat.data.get("camera_move", "zoom_in")),
+            start_zoom=1.02,
+            end_zoom=1.16,
+        )
+        # Paste behind overlay text via composite mask
+        px0 = 0 if side == "left" else split_x
+        base_rgb.paste(cropped, (px0, 0))
+
+    # Darken the kinetic keyword half sharply
+    tx0 = split_x if side == "left" else 0
+    tx1 = w if side == "left" else split_x
+    draw.rectangle([tx0, 0, tx1, h], fill=rgba(theme.primary_bg, 0.90))
+    # Subtle accent divider line animating vertically
+    div_p = ease_out_cubic(bt / 0.35)
+    div_y1 = int(h * div_p)
+    draw.rectangle([split_x - int(3 * s), 0, split_x + int(3 * s), div_y1], fill=rgba(accent, 0.95))
+
+    pad_x = tx0 + int(52 * s)
+    inner_w = (tx1 - tx0) - int(96 * s)
+    kicker = str(beat.data.get("kicker", "")).upper()
+    keywords: List[str] = beat.data.get("keywords") or []
+    subtext = str(beat.data.get("subtext", ""))
+
+    fk = get_font("mono_bold", int(16 * s))
+    fw = get_font("serif_bold", int(46 * s))
+    fs = get_font("sans", int(19 * s))
+
+    cur_y = int(h * 0.24)
+    if kicker:
+        kp = ease_out_cubic(bt / 0.30)
+        draw.text((pad_x, cur_y), kicker, font=fk, fill=rgba(accent, kp))
+        cur_y += int(36 * s)
+
+    for idx, kw_line in enumerate(keywords[:4]):
+        lp = ease_out_cubic((bt - 0.10 - idx * 0.18) / 0.35)
+        if lp > 0.01:
+            dx = int((1.0 - lp) * (36 * s if side == "left" else -36 * s))
+            col = accent if idx == 0 and len(keywords) > 1 else theme.ink
+            for wln in wrap_text(draw, kw_line.upper(), fw, inner_w):
+                draw.text((pad_x + dx, cur_y), wln, font=fw, fill=rgba(col, lp))
+                cur_y += int(52 * s)
+            cur_y += int(6 * s)
+
+    if subtext:
+        sp = ease_out_cubic((bt - 0.40) / 0.38)
+        if sp > 0.01:
+            draw.line([(pad_x, cur_y + int(4 * s)), (pad_x + int(90 * s), cur_y + int(4 * s))], fill=rgba(accent, 0.7 * sp), width=2)
+            cur_y += int(18 * s)
+            for ln in wrap_text(draw, subtext, fs, inner_w):
+                draw.text((pad_x, cur_y), ln, font=fs, fill=rgba(theme.muted, sp))
+                cur_y += int(26 * s)
+
+    return base_rgb
+
+
+def draw_beat_stat_counter(
+    draw: ImageDraw.ImageDraw,
+    w: int,
+    h: int,
+    beat: PreparedBeat,
+    bt: float,
+    theme: Theme,
+) -> None:
+    s = w / 1280.0
+    accent = theme.color(beat.data.get("accent"))
+    p_in = ease_out_back(bt / 0.42)
+    p_count = ease_out_cubic(bt / min(1.35, beat.duration * 0.55))
+    cx, cy = w // 2, int(h * 0.46)
+
+    # Expanding glowing accent pulse ring
+    ring_phase = (bt * 1.1) % 1.0
+    rr = int((110 + 170 * ring_phase) * s)
+    draw.ellipse(
+        [cx - rr, cy - rr, cx + rr, cy + rr],
+        outline=rgba(accent, (1.0 - ring_phase) * 0.45),
+        width=max(2, int(3 * s)),
+    )
+    rr2 = int(130 * s * clamp(p_in, 0.5, 1.12))
+    draw.ellipse([cx - rr2, cy - rr2, cx + rr2, cy + rr2], outline=rgba(accent, 0.28), width=max(1, int(2 * s)))
+
+    kicker = str(beat.data.get("kicker", "")).upper()
+    stat_raw = str(beat.data.get("stat", "0"))
+    stat_disp = format_number_like(stat_raw, p_count)
+    label = str(beat.data.get("label", "")).upper()
+    subtext = str(beat.data.get("subtext", ""))
+
+    fk = get_font("mono_bold", int(18 * s))
+    fstat = get_font("serif_bold", int(108 * s))
+    fl = get_font("sans_bold", int(26 * s))
+    fs = get_font("sans", int(19 * s))
+
+    # Auto-shrink giant stat if string is long
+    if text_size(draw, stat_disp, fstat)[0] > int(w * 0.84):
+        fstat = get_font("serif_bold", int(80 * s))
+
+    alpha = clamp(ease_out_cubic(bt / 0.28))
+    if kicker:
+        kw = text_size(draw, kicker, fk)[0]
+        draw.text((cx - kw // 2, cy - int(112 * s)), kicker, font=fk, fill=rgba(accent, alpha))
+
+    sw, sh = text_size(draw, stat_disp, fstat)
+    draw.text((cx - sw // 2 + 3, cy - sh // 2 - int(14 * s) + 3), stat_disp, font=fstat, fill=rgba((0, 0, 0), 0.72 * alpha))
+    draw.text((cx - sw // 2, cy - sh // 2 - int(14 * s)), stat_disp, font=fstat, fill=rgba(theme.ink, alpha))
+
+    if label:
+        lw = text_size(draw, label, fl)[0]
+        draw.text((cx - lw // 2, cy + int(56 * s)), label, font=fl, fill=rgba(accent, alpha))
+    if subtext:
+        ub = text_size(draw, subtext, fs)[0]
+        draw.text((cx - ub // 2, cy + int(94 * s)), subtext, font=fs, fill=rgba(theme.muted, alpha))
+
+
+def draw_beat_evidence_card(
+    draw: ImageDraw.ImageDraw,
+    w: int,
+    h: int,
+    beat: PreparedBeat,
+    bt: float,
+    theme: Theme,
+) -> None:
+    s = w / 1280.0
+    accent = theme.color(beat.data.get("accent"))
+    p_in = ease_out_cubic(bt / 0.40)
+    hi_prog = ease_in_out_cubic((bt - 0.35) / max(0.7, beat.duration * 0.42))
+
+    card_w = int(790 * s)
+    title = str(beat.data.get("title", "")).upper()
+    body = str(beat.data.get("body", ""))
+    highlight = str(beat.data.get("highlight", "")).strip()
+
+    ft = get_font("serif_bold", int(30 * s))
+    fb = get_font("sans_bold", int(24 * s))
+    inner_w = card_w - int(68 * s)
+    body_lines = wrap_text(draw, body, fb, inner_w) if body else []
+    body_h = len(body_lines) * int(36 * s)
+    title_h = int(60 * s) if title else 0
+    card_h = max(int(210 * s), int(46 * s + 26 * s + title_h + body_h + 36 * s))
+
+    cx = w // 2
+    cy = int(h * 0.46) + int((1.0 - p_in) * 34 * s)
+    x0, y0 = cx - card_w // 2, cy - card_h // 2
+    x1, y1 = cx + card_w // 2, cy + card_h // 2
+
+    # Drop shadow + warm archival paper/dossier card
+    draw.rounded_rectangle([x0 + 10, y0 + 12, x1 + 10, y1 + 12], radius=int(8 * s), fill=rgba((0, 0, 0), 0.55 * p_in))
+    paper = (232, 227, 214)
+    ink_dark = (22, 26, 32)
+    draw.rounded_rectangle(
+        [x0, y0, x1, y1],
+        radius=int(8 * s),
+        fill=rgba(paper, 0.96 * p_in),
+        outline=rgba(accent, 0.9 * p_in),
+        width=max(2, int(2.5 * s)),
+    )
+    # Header bar
+    draw.rectangle([x0, y0, x1, y0 + int(46 * s)], fill=rgba(theme.panel, 0.96 * p_in))
+
+    stamp = str(beat.data.get("stamp", "DECLASSIFIED")).upper()
+    doc_ref = str(beat.data.get("doc_ref", "ARCHIVE RECORD")).upper()
+    fs_top = get_font("mono_bold", int(14 * s))
+    draw.text((x0 + int(22 * s), y0 + int(15 * s)), doc_ref, font=fs_top, fill=rgba(theme.muted, p_in))
+
+    # Glowing classified stamp badge
+    stw, sth = text_size(draw, stamp, fs_top)
+    sbx0 = x1 - stw - int(40 * s)
+    draw.rounded_rectangle(
+        [sbx0, y0 + int(10 * s), x1 - int(18 * s), y0 + int(36 * s)],
+        radius=int(3 * s),
+        outline=rgba(theme.secondary, p_in),
+        width=max(1, int(2 * s)),
+    )
+    draw.text((sbx0 + int(11 * s), y0 + int(15 * s)), stamp, font=fs_top, fill=rgba(theme.secondary, p_in))
+
+    # Document title & body with animated marker highlight sweep (works across line wraps!)
+    tx, ty = x0 + int(34 * s), y0 + int(68 * s)
+    if title:
+        draw.text((tx, ty), title, font=ft, fill=rgba(ink_dark, p_in))
+        ty += int(46 * s)
+        draw.line([(tx, ty - int(4 * s)), (x1 - int(34 * s), ty - int(4 * s))], fill=rgba((90, 96, 106), 0.45 * p_in), width=1)
+        ty += int(14 * s)
+
+    if body_lines:
+        flat_words = [re.sub(r"[^a-z0-9]", "", tok.lower()) for ln in body_lines for tok in ln.split()]
+        hi_tokens = [re.sub(r"[^a-z0-9]", "", tok.lower()) for tok in highlight.split() if tok.strip()]
+        hi_indices = set()
+        if hi_tokens:
+            k_len = len(hi_tokens)
+            for i in range(len(flat_words) - k_len + 1):
+                if flat_words[i : i + k_len] == hi_tokens:
+                    hi_indices.update(range(i, i + k_len))
+
+        space_w = text_size(draw, " ", fb)[0]
+        wi = 0
+        for ln in body_lines[:5]:
+            cur_x = tx
+            tokens = ln.split()
+            for tok in tokens:
+                tw, th = text_size(draw, tok, fb)
+                if wi in hi_indices and hi_prog > 0.01:
+                    draw.rounded_rectangle(
+                        [cur_x - int(3 * s), ty - int(2 * s), cur_x + (tw + int(6 * s)) * hi_prog, ty + th + int(5 * s)],
+                        radius=int(3 * s),
+                        fill=rgba(accent, 0.56 * p_in),
+                    )
+                draw.text((cur_x, ty), tok, font=fb, fill=rgba(ink_dark, p_in))
+                cur_x += tw + space_w
+                wi += 1
+            ty += int(36 * s)
+
+
+def draw_beat_credit(
+    draw: ImageDraw.ImageDraw,
+    w: int,
+    h: int,
+    beat: PreparedBeat,
+    theme: Theme,
+) -> None:
+    credit = str(beat.data.get("image_credit", ""))
+    if not credit or beat.image_failed or beat.layout in ("stat_counter", "evidence_card"):
         return
     s = w / 1280.0
-    font = get_font("mono_bold", int(11 * s))
-    cw, ch = text_size(draw, credit, font)
-    alpha = 0.62 * ease_out_cubic(local_t / 0.8)
-    draw.text((w - int(24 * s) - cw, h - int(22 * s) - ch // 2), credit, font=font, fill=rgba(theme["muted"], alpha))
+    fc = get_font("mono_bold", int(11 * s))
+    cw, ch = text_size(draw, credit, fc)
+    draw.text((w - int(22 * s) - cw, h - int(18 * s) - ch // 2), credit, font=fc, fill=rgba(theme.muted, 0.65))
 
 
 # ---------------------------------------------------------------------------
-# Single-scene frame rendering
+# Cinematic Transitions (whip_pan, zoom_punch, slide_cut, flash)
 # ---------------------------------------------------------------------------
-def render_scene_frame(
+def apply_transition(
+    prev_frame: np.ndarray,
+    curr_frame: np.ndarray,
+    u: float,
+    style: str,
+    theme: Theme,
+) -> np.ndarray:
+    u = clamp(u)
+    k = ease_in_out_cubic(u)
+    h, w, _ = curr_frame.shape
+
+    if style == "whip_pan":
+        shift = int(round(w * k))
+        out = np.empty_like(curr_frame)
+        if shift == 0:
+            return prev_frame
+        if shift >= w:
+            return curr_frame
+        out[:, : w - shift] = prev_frame[:, shift:]
+        out[:, w - shift :] = curr_frame[:, :shift]
+        # Accent seam flash line
+        seam = max(2, w // 220)
+        x0 = max(0, w - shift - seam)
+        x1 = min(w, w - shift + seam)
+        acc = np.array(theme.accent, dtype=np.float32)
+        out[:, x0:x1] = np.clip(out[:, x0:x1].astype(np.float32) * 0.4 + acc * 0.6, 0, 255).astype(np.uint8)
+        return out
+
+    if style == "slide_cut":
+        split = int(round(w * k))
+        out = prev_frame.copy()
+        out[:, :split] = curr_frame[:, :split]
+        seam = max(2, w // 260)
+        acc = np.array(theme.accent, dtype=np.float32)
+        out[:, max(0, split - seam) : min(w, split + seam)] = acc.astype(np.uint8)
+        return out
+
+    if style == "zoom_punch":
+        # Punch zoom out of prev -> into curr with quick crossfade
+        scale = 1.0 + 0.14 * (1.0 - k)
+        cw, ch = max(1, int(w / scale)), max(1, int(h / scale))
+        x0, y0 = (w - cw) // 2, (h - ch) // 2
+        zoomed = np.asarray(
+            Image.fromarray(curr_frame).resize((w, h), Image.Resampling.BILINEAR, box=(x0, y0, x0 + cw, y0 + ch)),
+            dtype=np.float32,
+        )
+        blended = prev_frame.astype(np.float32) * (1.0 - k) + zoomed * k
+        return np.clip(blended, 0, 255).astype(np.uint8)
+
+    # flash
+    flash_amt = math.sin(math.pi * u) ** 2.2 * 0.72
+    base = prev_frame if u < 0.5 else curr_frame
+    acc_tint = np.array(mix_rgb((255, 255, 255), theme.accent, 0.30), dtype=np.float32)
+    out = base.astype(np.float32) * (1.0 - flash_amt) + acc_tint * flash_amt
+    return np.clip(out, 0, 255).astype(np.uint8)
+
+
+# ---------------------------------------------------------------------------
+# Render single beat frame
+# ---------------------------------------------------------------------------
+def render_beat_frame(
     scene: PreparedScene,
-    local_t: float,
+    beat: PreparedBeat,
+    bt: float,
     global_t: float,
     total_duration: float,
     out_w: int,
     out_h: int,
-    theme: Dict[str, Tuple[int, int, int]],
+    theme: Theme,
+    base_backdrop: np.ndarray,
     vignette_mask: np.ndarray,
 ) -> np.ndarray:
-    progress = clamp(local_t / max(0.01, scene.duration))
+    progress = clamp(bt / max(0.05, beat.duration))
+    layout = beat.layout
 
-    if scene.base_image is not None:
-        cam = scene.data.get("camera", {})
-        bg_pil = apply_ken_burns(scene.base_image, out_w, out_h, progress, cam)
-        bg_arr = np.asarray(bg_pil, dtype=np.float32) * vignette_mask
-        frame_rgb = np.clip(bg_arr, 0, 255).astype(np.uint8)
-        frame = Image.fromarray(frame_rgb, mode="RGB").convert("RGBA")
+    if layout == "full_image_zoom" and beat.base_image is not None:
+        bg_pil = apply_camera_motion(
+            beat.base_image,
+            out_w,
+            out_h,
+            progress,
+            movement=str(beat.data.get("camera_move", "punch_in")),
+            start_zoom=float(beat.data.get("start_zoom", 1.02)),
+            end_zoom=float(beat.data.get("end_zoom", 1.18)),
+        )
+        frame_rgb = Image.fromarray(np.clip(np.asarray(bg_pil, dtype=np.float32) * vignette_mask, 0, 255).astype(np.uint8))
+    elif layout in ("stat_counter", "evidence_card") and beat.base_image is not None:
+        bg_pil = apply_camera_motion(beat.base_image, out_w, out_h, progress, movement="zoom_in", start_zoom=1.0, end_zoom=1.08)
+        frame_rgb = Image.fromarray(np.clip(np.asarray(bg_pil, dtype=np.float32) * 0.42, 0, 255).astype(np.uint8))
     else:
-        frame = Image.fromarray(scene.fallback_bg, mode="RGB").convert("RGBA")
+        frame_rgb = Image.fromarray(base_backdrop.copy(), mode="RGB")
 
     overlay = Image.new("RGBA", (out_w, out_h), (0, 0, 0, 0))
     draw = ImageDraw.Draw(overlay, "RGBA")
 
-    if scene.base_image is None:
-        draw_fallback_editorial(draw, out_w, out_h, scene, local_t, theme)
+    # Background dynamic pattern
+    pat_strength = 0.45 if (layout == "full_image_zoom" and beat.base_image is not None) else 1.0
+    draw_bg_pattern(draw, out_w, out_h, global_t, theme, intensity=pat_strength)
 
-    visual_type = str(scene.data.get("visual_type", "photo_ken_burns")).lower()
-    if visual_type == "chart_line" and scene.data.get("chart"):
-        draw_line_chart(draw, out_w, out_h, scene.data["chart"], local_t, scene.duration, theme)
-    elif visual_type == "chart_bar" and scene.data.get("chart"):
-        draw_bar_chart(draw, out_w, out_h, scene.data["chart"], local_t, scene.duration, theme)
-    elif visual_type in ("photo_hero", "hero_title") and scene.data.get("kinetic_text"):
-        draw_hero_title(draw, out_w, out_h, scene.data["kinetic_text"], local_t, theme)
-    elif scene.data.get("kinetic_text"):
-        draw_kinetic_card(draw, out_w, out_h, scene.data["kinetic_text"], local_t, scene.duration, theme)
+    if layout == "split_screen":
+        frame_rgb = draw_beat_split_screen(frame_rgb, draw, out_w, out_h, beat, bt, theme)
+    elif layout == "stat_counter":
+        draw_beat_stat_counter(draw, out_w, out_h, beat, bt, theme)
+    elif layout == "evidence_card":
+        draw_beat_evidence_card(draw, out_w, out_h, beat, bt, theme)
+    else:
+        draw_beat_full_image_zoom(frame_rgb, draw, out_w, out_h, beat, bt, theme)
 
-    draw_top_chrome(draw, out_w, out_h, scene, local_t, global_t / max(0.1, total_duration), theme)
-    draw_captions(draw, out_w, out_h, scene, local_t - scene.lead_in, theme)
-    draw_credit(draw, out_w, out_h, scene, local_t, theme)
+    draw_top_chrome(draw, out_w, out_h, scene, global_t / max(0.1, total_duration), theme)
+    scene_local_t = beat.local_in_scene + bt
+    draw_captions(draw, out_w, out_h, scene, scene_local_t - scene.lead_in, theme)
+    draw_beat_credit(draw, out_w, out_h, beat, theme)
 
-    composited = Image.alpha_composite(frame, overlay).convert("RGB")
-    return np.asarray(composited, dtype=np.uint8)
+    return np.asarray(Image.alpha_composite(frame_rgb.convert("RGBA"), overlay).convert("RGB"), dtype=np.uint8)
 
 
 # ---------------------------------------------------------------------------
-# Timeline preparation & assembly
+# Auto-splitting fallback & timeline preparation
 # ---------------------------------------------------------------------------
+def build_default_beats_from_scene(sc: Dict[str, Any], scene_dur: float) -> List[Dict[str, Any]]:
+    """Auto-split any scene without explicit beats into alternating 2.8–3.8s micro-cuts."""
+    n = max(1, int(round(scene_dur / 3.3)))
+    img = sc.get("image_url", "")
+    cred = sc.get("image_credit", "")
+    headline = str(sc.get("title", sc.get("chapter", "")))
+    out: List[Dict[str, Any]] = []
+    cycle = ["full_image_zoom", "split_screen", "full_image_zoom", "evidence_card"]
+    for i in range(n):
+        lay = cycle[i % len(cycle)]
+        out.append(
+            {
+                "layout": lay,
+                "image_url": img,
+                "image_credit": cred,
+                "camera_move": "pan_right" if i % 2 else "zoom_in",
+                "kicker": sc.get("badge", ""),
+                "headline": headline if i == 0 else "",
+                "keywords": headline.split()[:3],
+                "doc_ref": sc.get("chapter", ""),
+                "body": strip_emotional_cues(str(sc.get("narration", "")))[:120],
+            }
+        )
+    return out
+
+
 def parse_resolution(spec: Any) -> Tuple[int, int]:
     if isinstance(spec, (list, tuple)) and len(spec) == 2:
         w, h = int(spec[0]), int(spec[1])
@@ -1451,98 +1611,119 @@ def parse_resolution(spec: Any) -> Tuple[int, int]:
             return 1280, 720
         m = re.match(r"^(\d+)x(\d+)$", s)
         if not m:
-            raise ValueError(f"Unrecognized resolution spec: {spec}")
+            raise ValueError(f"Unrecognized resolution: {spec}")
         w, h = int(m.group(1)), int(m.group(2))
     else:
         return 1280, 720
-    # libx264 yuv420p requires even dimensions
     return w - (w % 2), h - (h % 2)
 
 
-def prepare_scenes(
+def prepare_timeline(
     script: Dict[str, Any],
     out_w: int,
     out_h: int,
-    theme: Dict[str, Tuple[int, int, int]],
+    theme: Theme,
     cache_dir: Path,
     voice_override: Optional[str],
+    model_override: Optional[str],
     no_cache: bool,
     mock_audio: bool,
-) -> Tuple[List[PreparedScene], float]:
+) -> Tuple[List[PreparedScene], List[PreparedBeat], float]:
     cache_dir.mkdir(parents=True, exist_ok=True)
-    voice = voice_override or str(script.get("voice", "en-US-ChristopherNeural"))
-    voice_rate = str(script.get("voice_rate", "-2%"))
-    voice_pitch = str(script.get("voice_pitch", "+0Hz"))
-    default_lead_in = float(script.get("lead_in_seconds", 0.4))
-    default_lead_out = float(script.get("lead_out_seconds", 0.6))
-    default_trans_dur = float(script.get("transition_duration", 0.6))
+    voice = voice_override or str(script.get("voice", "Charon"))
+    tts_model = model_override or str(script.get("tts_model", "gemini-3.8-flash-tts"))
+    default_lead_in = float(script.get("lead_in_seconds", 0.25))
+    default_lead_out = float(script.get("lead_out_seconds", 0.35))
 
-    fallback_bg = make_gradient_backdrop(out_w, out_h, theme)
     scenes_raw = script.get("scenes", [])
     if not scenes_raw:
         raise ValueError("script.json contains no scenes")
 
-    prepared: List[PreparedScene] = []
+    # Image cache inside memory for graded images so repeated URLs across beats stay instant
+    graded_cache: Dict[Tuple[str, bool], Optional[Image.Image]] = {}
+    scenes: List[PreparedScene] = []
+    all_beats: List[PreparedBeat] = []
     cursor = 0.0
 
     for idx, sc in enumerate(scenes_raw):
         sid = sc.get("id", f"scene_{idx + 1:02d}")
         narration = str(sc.get("narration", "")).strip()
         if not narration:
-            raise ValueError(f"Scene '{sid}' is missing narration text")
+            raise ValueError(f"Scene '{sid}' missing narration")
         spoken = str(sc.get("spoken", "")).strip() or narration
+        voice_dir = str(sc.get("voice_direction", script.get("default_voice_direction", "deep dramatic documentary narrator"))).strip()
 
-        print(f"[{idx + 1}/{len(scenes_raw)}] Preparing {sid}...")
-        audio_path, audio_dur, word_timings = generate_tts(
-            text=spoken,
+        print(f"[{idx + 1}/{len(scenes_raw)}] {sid} | voice={voice} | style='{voice_dir[:48]}'")
+        wav_path, audio_dur = generate_scene_audio(
+            spoken_text=spoken,
             voice=voice,
-            rate=voice_rate,
-            pitch=voice_pitch,
+            voice_direction=voice_dir,
+            model_name=tts_model,
             cache_dir=cache_dir,
             no_cache=no_cache,
             mock_audio=mock_audio,
         )
-        print(f"  [TTS] {audio_dur:.2f}s ({len(word_timings)} timing markers)")
+        print(f"  [TTS] {audio_dur:.2f}s -> {wav_path.name}")
 
         lead_in = float(sc.get("lead_in_seconds", default_lead_in))
         lead_out = float(sc.get("lead_out_seconds", default_lead_out))
         scene_dur = lead_in + audio_dur + lead_out
+        captions = build_caption_chunks(narration, audio_dur)
 
-        visual_type = str(sc.get("visual_type", "photo_ken_burns")).lower()
-        is_chart_bg = visual_type in ("chart_line", "chart_bar")
-        img_url = str(sc.get("image_url", "")).strip()
-        raw_img = download_image(img_url, cache_dir, no_cache=no_cache) if img_url else None
-        graded_img = grade_archival_image(raw_img, out_w, out_h, is_chart_bg) if raw_img else None
-        if raw_img is not None:
-            print(f"  [IMG] Loaded {raw_img.width}x{raw_img.height} -> graded {graded_img.width}x{graded_img.height}")
-
-        captions = build_caption_chunks(narration, word_timings, audio_dur)
-        trans_in = str(sc.get("transition", "crossfade")).lower()
-        trans_dur = min(float(sc.get("transition_duration", default_trans_dur)), scene_dur * 0.35)
-
-        prepared.append(
-            PreparedScene(
-                index=idx,
-                data=sc,
-                audio_path=audio_path,
-                audio_duration=audio_dur,
-                lead_in=lead_in,
-                lead_out=lead_out,
-                start_time=cursor,
-                duration=scene_dur,
-                base_image=graded_img,
-                image_failed=(raw_img is None),
-                captions=captions,
-                fallback_bg=fallback_bg,
-                transition_in=trans_in,
-                transition_duration=trans_dur,
-            )
+        ps = PreparedScene(
+            index=idx,
+            data=sc,
+            audio_path=wav_path,
+            audio_duration=audio_dur,
+            lead_in=lead_in,
+            lead_out=lead_out,
+            start_time=cursor,
+            duration=scene_dur,
+            captions=captions,
         )
+
+        raw_beats = sc.get("beats") or build_default_beats_from_scene(sc, scene_dur)
+        weights = [max(0.4, float(b.get("weight", 1.0))) for b in raw_beats]
+        w_sum = sum(weights)
+        local_off = 0.0
+
+        for bi, (bdata, bw) in enumerate(zip(raw_beats, weights)):
+            bdur = (bw / w_sum) * scene_dur
+            layout = str(bdata.get("layout", "full_image_zoom")).lower()
+            img_url = str(bdata.get("image_url", sc.get("image_url", ""))).strip()
+            is_dim = layout in ("stat_counter", "evidence_card")
+            ckey = (img_url, is_dim)
+            if img_url and ckey not in graded_cache:
+                raw_img = download_image(img_url, cache_dir, no_cache=no_cache)
+                graded_cache[ckey] = grade_image_for_canvas(raw_img, out_w, out_h, dim=is_dim) if raw_img else None
+            gimg = graded_cache.get(ckey) if img_url else None
+
+            pb = PreparedBeat(
+                index=len(all_beats),
+                data=bdata,
+                layout=layout,
+                start_time=cursor + local_off,
+                duration=bdur,
+                local_in_scene=local_off,
+                base_image=gimg,
+                image_failed=(gimg is None),
+                transition_in=str(bdata.get("transition", theme.transition_style)).lower(),
+                is_scene_start=(bi == 0),
+            )
+            ps.beats.append(pb)
+            all_beats.append(pb)
+            local_off += bdur
+
+        print(f"  [BEATS] {len(ps.beats)} micro-cuts (~{scene_dur / max(1, len(ps.beats)):.1f}s avg/beat)")
+        scenes.append(ps)
         cursor += scene_dur
 
-    return prepared, cursor
+    return scenes, all_beats, cursor
 
 
+# ---------------------------------------------------------------------------
+# Main Render Pipeline
+# ---------------------------------------------------------------------------
 def render_documentary(
     script_path: Path,
     output_path: Path,
@@ -1550,102 +1731,91 @@ def render_documentary(
     resolution_override: Optional[str] = None,
     fps_override: Optional[int] = None,
     voice_override: Optional[str] = None,
+    model_override: Optional[str] = None,
     no_cache: bool = False,
     mock_audio: bool = False,
     preview_dir: Optional[Path] = None,
 ) -> None:
     script = json.loads(script_path.read_text(encoding="utf-8"))
     title = script.get("title", "Documentary")
-    theme_name = str(script.get("theme", "slate")).lower()
-    theme = THEMES.get(theme_name, THEMES["slate"])
+    theme = resolve_theme(script.get("theme", "night"))
     out_w, out_h = parse_resolution(resolution_override or script.get("resolution", [1280, 720]))
     fps = int(fps_override or script.get("fps", 24))
+    drone_vol = float(script.get("ambient_drone_volume", 0.11))
 
-    print(f"=== Rendering '{title}' | {out_w}x{out_h} @ {fps}fps | theme={theme_name} ===")
-    scenes, total_duration = prepare_scenes(
+    print(
+        f"=== Rendering '{title}' | {out_w}x{out_h} @ {fps}fps | "
+        f"pattern={theme.bg_pattern} | transition={theme.transition_style} ==="
+    )
+    scenes, all_beats, total_duration = prepare_timeline(
         script=script,
         out_w=out_w,
         out_h=out_h,
         theme=theme,
         cache_dir=work_dir,
         voice_override=voice_override,
+        model_override=model_override,
         no_cache=no_cache,
         mock_audio=mock_audio,
     )
-    print(f"Total documentary duration: {total_duration:.2f}s across {len(scenes)} scenes")
+    print(f"Total runtime: {total_duration:.2f}s ({total_duration / 60:.2f} min) | {len(scenes)} scenes | {len(all_beats)} micro-cuts")
 
+    print("Synthesizing procedural SFX & dark ambient drone...")
+    mixed_wav = work_dir / "mixed_master_audio.wav"
+    build_mixed_master_audio(scenes, total_duration, mixed_wav, drone_volume=drone_vol)
+
+    base_backdrop = make_theme_backdrop(out_w, out_h, theme)
     vignette_mask = make_vignette_mask(out_w, out_h)
+
+    # Map beat index -> parent scene
+    beat_scene: Dict[int, PreparedScene] = {b.index: sc for sc in scenes for b in sc.beats}
 
     def make_frame(t: float) -> np.ndarray:
         t = clamp(t, 0.0, total_duration - 1e-4)
-        # Find active scene
-        idx = len(scenes) - 1
-        for i, sc in enumerate(scenes):
-            if t < sc.start_time + sc.duration:
-                idx = i
+        bi = len(all_beats) - 1
+        for i, b in enumerate(all_beats):
+            if t < b.start_time + b.duration:
+                bi = i
                 break
-        sc = scenes[idx]
-        local_t = t - sc.start_time
-        frame = render_scene_frame(sc, local_t, t, total_duration, out_w, out_h, theme, vignette_mask)
+        beat = all_beats[bi]
+        sc = beat_scene[beat.index]
+        bt = t - beat.start_time
+        frame = render_beat_frame(sc, beat, bt, t, total_duration, out_w, out_h, theme, base_backdrop, vignette_mask)
 
-        # Opening fade-in from black
-        if idx == 0 and local_t < 0.7:
-            k = ease_out_cubic(local_t / 0.7)
+        trans_dur = min(0.32 if not beat.is_scene_start else 0.40, beat.duration * 0.25)
+        if bi == 0 and bt < 0.45:
+            k = ease_out_cubic(bt / 0.45)
             frame = np.clip(frame.astype(np.float32) * k, 0, 255).astype(np.uint8)
-        # Closing fade-out to black
-        elif idx == len(scenes) - 1 and (sc.duration - local_t) < 0.9:
-            k = ease_out_cubic((sc.duration - local_t) / 0.9)
+        elif bi == len(all_beats) - 1 and (beat.duration - bt) < 0.65:
+            k = ease_out_cubic((beat.duration - bt) / 0.65)
             frame = np.clip(frame.astype(np.float32) * k, 0, 255).astype(np.uint8)
-        # Inter-scene transitions
-        elif idx > 0 and local_t < sc.transition_duration:
-            td = max(0.05, sc.transition_duration)
-            u = local_t / td
-            if sc.transition_in == "dip_to_black":
-                k = ease_out_cubic(u)
-                frame = np.clip(frame.astype(np.float32) * k, 0, 255).astype(np.uint8)
-            else:
-                prev_sc = scenes[idx - 1]
-                prev_frame = render_scene_frame(
-                    prev_sc, prev_sc.duration, t, total_duration, out_w, out_h, theme, vignette_mask
-                )
-                k = ease_in_out_cubic(u)
-                blended = prev_frame.astype(np.float32) * (1.0 - k) + frame.astype(np.float32) * k
-                frame = np.clip(blended, 0, 255).astype(np.uint8)
-
-        # Dip-to-black tail of previous scene
-        if idx < len(scenes) - 1:
-            next_sc = scenes[idx + 1]
-            if next_sc.transition_in == "dip_to_black":
-                rem = sc.duration - local_t
-                td = max(0.05, next_sc.transition_duration)
-                if rem < td:
-                    k = ease_out_cubic(rem / td)
-                    frame = np.clip(frame.astype(np.float32) * k, 0, 255).astype(np.uint8)
-
+        elif bi > 0 and bt < trans_dur:
+            prev_b = all_beats[bi - 1]
+            prev_sc = beat_scene[prev_b.index]
+            prev_f = render_beat_frame(
+                prev_sc, prev_b, prev_b.duration, t, total_duration, out_w, out_h, theme, base_backdrop, vignette_mask
+            )
+            frame = apply_transition(prev_f, frame, bt / trans_dur, beat.transition_in, theme)
         return frame
 
     if preview_dir is not None:
         preview_dir.mkdir(parents=True, exist_ok=True)
-        for sc in scenes:
-            sample_t = sc.start_time + sc.duration * 0.58
-            img = Image.fromarray(make_frame(sample_t))
-            out_png = preview_dir / f"{sc.index + 1:02d}_{sc.data.get('id', 'scene')}.png"
-            img.save(out_png)
-        print(f"Saved {len(scenes)} preview keyframes to {preview_dir}")
+        # Save one frame per unique layout + sample beats
+        saved = 0
+        for b in all_beats:
+            if saved < 8 or b.is_scene_start:
+                sample_t = b.start_time + b.duration * 0.58
+                Image.fromarray(make_frame(sample_t)).save(preview_dir / f"{b.index + 1:02d}_{b.layout}.png")
+                saved += 1
+        print(f"Saved {saved} preview keyframes to {preview_dir}")
 
-    audio_clips: List[Any] = []
+    audio_clip = None
     video_clip = None
     final_clip = None
     try:
-        for sc in scenes:
-            ac = AudioFileClip(str(sc.audio_path))
-            ac = set_clip_start(ac, sc.start_time + sc.lead_in)
-            audio_clips.append(ac)
-        composite_audio = CompositeAudioClip(audio_clips)
-
+        audio_clip = AudioFileClip(str(mixed_wav))
         video_clip = VideoClip(make_frame, duration=total_duration)
-        final_clip = set_clip_audio(video_clip, composite_audio)
-
+        final_clip = set_clip_audio(video_clip, audio_clip)
         output_path.parent.mkdir(parents=True, exist_ok=True)
         final_clip.write_videofile(
             str(output_path),
@@ -1658,39 +1828,29 @@ def render_documentary(
             logger="bar",
         )
     finally:
-        if final_clip is not None and final_clip is not video_clip:
-            try:
-                final_clip.close()
-            except Exception:
-                pass
-        if video_clip is not None:
-            try:
-                video_clip.close()
-            except Exception:
-                pass
-        for ac in audio_clips:
-            try:
-                ac.close()
-            except Exception:
-                pass
+        for obj in (final_clip, video_clip, audio_clip):
+            if obj is not None:
+                try:
+                    obj.close()
+                except Exception:
+                    pass
 
     size_mb = output_path.stat().st_size / (1024 * 1024)
     print(f"=== Done! Rendered {output_path} ({size_mb:.2f} MB, {total_duration:.1f}s) ===")
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(
-        description="Zero-API programmatic documentary video engine (edge-tts + Pillow + MoviePy/FFmpeg)."
-    )
-    parser.add_argument("--script", type=Path, default=Path("script.json"), help="Path to script.json")
-    parser.add_argument("--output", type=Path, default=Path("output.mp4"), help="Output MP4 path")
-    parser.add_argument("--work-dir", type=Path, default=Path(".render_cache"), help="Cache dir for audio/images")
-    parser.add_argument("--resolution", type=str, default=None, help="Override resolution: 720p, 1080p, or WxH")
-    parser.add_argument("--fps", type=int, default=None, help="Override frames per second")
-    parser.add_argument("--voice", type=str, default=None, help="Override edge-tts voice name")
-    parser.add_argument("--no-cache", action="store_true", help="Re-download images and re-synthesize audio")
-    parser.add_argument("--mock-audio", action="store_true", help="Use silent placeholder audio (offline testing only)")
-    parser.add_argument("--preview-frames", type=Path, default=None, help="Optional dir to save mid-scene PNG frames")
+    parser = argparse.ArgumentParser(description="Expressive Gemini TTS documentary renderer.")
+    parser.add_argument("--script", type=Path, default=Path("script.json"))
+    parser.add_argument("--output", type=Path, default=Path("output.mp4"))
+    parser.add_argument("--work-dir", type=Path, default=Path(".render_cache"))
+    parser.add_argument("--resolution", type=str, default=None)
+    parser.add_argument("--fps", type=int, default=None)
+    parser.add_argument("--voice", type=str, default=None)
+    parser.add_argument("--tts-model", type=str, default=None)
+    parser.add_argument("--no-cache", action="store_true")
+    parser.add_argument("--mock-audio", action="store_true")
+    parser.add_argument("--preview-frames", type=Path, default=None)
     args = parser.parse_args()
 
     render_documentary(
@@ -1700,6 +1860,7 @@ def main() -> int:
         resolution_override=args.resolution,
         fps_override=args.fps,
         voice_override=args.voice,
+        model_override=args.tts_model,
         no_cache=args.no_cache,
         mock_audio=args.mock_audio,
         preview_dir=args.preview_frames,

@@ -1,261 +1,420 @@
 {
-  "title": "The Man Who Saved the World from Nuclear War (1983)",
-  "subtitle": "26 September 1983 · Stanislav Petrov & the 23-Minute Countdown",
-  "theme": "night",
+  "title": "Project Azorian: How the CIA Stole a Sunken Soviet Submarine",
+  "subtitle": "1968–1974 · The $4 Billion Deep-Ocean Cold War Heist",
+  "tts_model": "gemini-3.8-flash-tts",
+  "voice": "Charon",
+  "default_voice_direction": "deep, gripping Hindi-English documentary narrator, natural conversational Hinglish cadence, crisp pauses",
+  "ambient_drone_volume": 0.11,
   "resolution": [1280, 720],
   "fps": 24,
-  "voice": "hi-IN-MadhurNeural",
-  "voice_rate": "+6%",
-  "voice_pitch": "+0Hz",
-  "lead_in_seconds": 0.35,
-  "lead_out_seconds": 0.55,
-  "transition_duration": 0.55,
+  "lead_in_seconds": 0.25,
+  "lead_out_seconds": 0.35,
+  "theme": {
+    "name": "deep_ocean_ops",
+    "primary_bg": "#040D15",
+    "secondary_bg": "#0B2233",
+    "panel_color": "#081724",
+    "accent_color": "#00D4FF",
+    "secondary_color": "#FF5A36",
+    "danger_color": "#FF3B30",
+    "ink_color": "#ECF6FC",
+    "muted_color": "#8CAEC2",
+    "bg_pattern": "radar_grid",
+    "transition_style": "whip_pan"
+  },
   "scenes": [
     {
       "id": "scene_01_hook",
-      "chapter": "26 SEPT 1983 · 12:15 AM · MOSCOW",
-      "badge": "RED ALERT · DEFCON",
-      "visual_type": "photo_hero",
-      "narration": "26 September 1983, raat ke theek 12:15 baje... Moscow ke bahar ek secret underground bunker mein achanak siren baj uthta hai! Computer screen par laal colour mein alert chamakta hai: America ne 5 nuclear missiles launch kar di hain.",
-      "spoken": "Chhabbees September, unnees sau tirasi, raat ke theek baaraah bajkar pandrah minute! Moscow ke bahar ek secret underground bunker mein achanak siren baj uthta hai. Computer screen par laal colour mein ek alert chamakta hai: America ne paanch nuclear missiles launch kar di hain!",
-      "image_url": "https://upload.wikimedia.org/wikipedia/commons/5/5c/Oscar-Zero_Missile_Alert_Facility_Minuteman_ICBM_Launch_Control_20100410.jpg",
-      "image_credit": "Wikimedia Commons · CC BY 2.0 (Launch Control Bunker)",
-      "camera": {
-        "movement": "zoom_in",
-        "start_zoom": 1.0,
-        "end_zoom": 1.18
-      },
-      "kinetic_text": {
-        "kicker": "26 SEPTEMBER 1983 · 00:15 AM",
-        "headline": "5 MISSILES INBOUND",
-        "subtext": "The Night One Man Stopped World War III",
-        "style": "fade_up"
-      },
-      "transition": "dip_to_black"
+      "chapter": "PACIFIC OCEAN · 1974",
+      "badge": "TOP SECRET · AZORIAN",
+      "voice_direction": "whispering darkly with intense Cold War suspense, slow dramatic buildup, deliberate pauses",
+      "narration": "Socho [short pause] samundar ki gehrai se 16,500 feet neeche... ek Soviet nuclear submarine dubi hui hai. [gasp] Aur upar America ki CIA chori-chhupe ek 4 billion dollar ke secret ship se poori submarine churane ja rahi hai! [short pause] Yeh kisi Hollywood movie ki kahani nahi — yeh hai Project Azorian.",
+      "spoken": "Socho <short pause> samundar ki gehrai se solah hazaar paanch sau feet neeche... ek Soviet nuclear submarine doobi hui hai. <gasp> Aur oopar America ki CIA chori-chhupe ek chaar billion dollar ke secret ship se poori submarine churaane ja rahi hai! <short pause> Yeh kisi Hollywood movie ki kahani nahi... yeh hai Project Azorian!",
+      "beats": [
+        {
+          "layout": "full_image_zoom",
+          "weight": 1.2,
+          "boom": true,
+          "hero": true,
+          "image_url": "https://upload.wikimedia.org/wikipedia/commons/1/1e/USNS_Glomar_Explorer_%28T-AG-193%29.jpg",
+          "image_credit": "CIA Archive · Public Domain (Glomar Explorer)",
+          "camera_move": "punch_in",
+          "kicker": "DECLASSIFIED · 1974",
+          "headline": "PROJECT AZORIAN",
+          "subtext": "The CIA's Impossible Deep-Ocean Submarine Heist"
+        },
+        {
+          "layout": "stat_counter",
+          "weight": 1.0,
+          "image_url": "https://upload.wikimedia.org/wikipedia/commons/b/b2/Location_of_the_Pacific_Ocean.png",
+          "kicker": "DEPTH BELOW SEA LEVEL",
+          "stat": "16,500 FT",
+          "label": "3 MILES DEEP IN THE PACIFIC",
+          "subtext": "Crushing pressure · Pitch-black abyss",
+          "accent": "accent"
+        },
+        {
+          "layout": "split_screen",
+          "weight": 1.0,
+          "side": "right",
+          "image_url": "https://upload.wikimedia.org/wikipedia/commons/3/3e/Soviet_ballistic_missile_submarine_K-129.jpg",
+          "image_credit": "CIA Archive · Public Domain (K-129)",
+          "kicker": "THE TARGET",
+          "keywords": ["SOVIET", "NUCLEAR", "SUBMARINE"],
+          "subtext": "Golf-II class missile sub K-129 · Lost in 1968",
+          "accent": "secondary"
+        },
+        {
+          "layout": "stat_counter",
+          "weight": 0.9,
+          "image_url": "https://upload.wikimedia.org/wikipedia/commons/3/3c/Hughes_Glomar_Explorer_At_Port_of_Long_Beach.jpg",
+          "kicker": "ESTIMATED COST (TODAY)",
+          "stat": "$4 BILLION",
+          "label": "ONE COVERT HEIST",
+          "subtext": "The most expensive espionage mission of the Cold War",
+          "accent": "secondary"
+        },
+        {
+          "layout": "full_image_zoom",
+          "weight": 0.9,
+          "image_url": "https://upload.wikimedia.org/wikipedia/commons/7/7b/Model_of_the_sunken_and_deteriorated_K-129_submarine_was_created_by_the_CIA_during_the_AZORIAN_mission_that_has_never_been_displayed_before_at_the_CIA_Museum_in_2022.jpg",
+          "image_credit": "CIA Museum (2022) · Public Domain",
+          "camera_move": "pan_left",
+          "kicker": "REAL DECLASSIFIED HISTORY",
+          "headline": "NOT A MOVIE",
+          "subtext": "Actual CIA model of sunken K-129",
+          "accent": "accent"
+        }
+      ]
     },
     {
-      "id": "scene_02_cold_war",
-      "chapter": "1983 · THE COLD WAR PEAK",
-      "badge": "GLOBAL STAKES",
-      "visual_type": "photo_ken_burns",
-      "narration": "Dosto, yeh koi normal raat nahi thi. 1983 mein poori duniya 2 superpower camps mein bati thi — America aur Soviet Union. Dono ke paas mila kar lagbhag 60,000 nuclear weapons taiyaar khade the. Ek galti, aur poori insaniyat khatam.",
-      "spoken": "Dosto, yeh koi normal raat nahi thi. Unnees sau tirasi mein poori duniya do superpower camps mein bati thi, America aur Soviet Union. Dono ke paas mila kar lagbhag saath hazaar nuclear weapons taiyaar khade the. Ek chhoti si galti, aur poori insaniyat raakh!",
-      "image_url": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9b/Cold_War_Map_1980.svg/1280px-Cold_War_Map_1980.svg.png",
-      "image_credit": "Wikimedia Commons · Cold War Alliances Map",
-      "camera": {
-        "movement": "pan_right",
-        "start_zoom": 1.05,
-        "end_zoom": 1.15
-      },
-      "kinetic_text": {
-        "kicker": "NUCLEAR STOCKPILE · 1983",
-        "stat": "60,000+",
-        "stat_label": "ACTIVE WARHEADS WORLDWIDE",
-        "subtext": "Enough firepower to end human civilization in hours",
-        "style": "stamp",
-        "accent": "crimson"
-      },
-      "transition": "crossfade"
+      "id": "scene_02_k129_sinks",
+      "chapter": "MARCH 1968 · LOST AT SEA",
+      "badge": "SUBMARINE K-129",
+      "voice_direction": "calm analytical documentary tone with subtle tension building up",
+      "narration": "Kahani shuru hoti hai March 1968 mein. Soviet Union ki ballistic missile submarine K-129 achanak Pacific Ocean se gayab ho jaati hai. [short pause] Russia ne mahinon dhoondha, par kuch nahi mila. [chuckle] Par America ke secret underwater sensors ne uske doobne ki aawaaz sun li thi!",
+      "spoken": "Kahani shuru hoti hai March unnees sau arsath mein. Soviet Union ki ballistic missile submarine K one two nine achanak Pacific Ocean se gayab ho jaati hai. <short pause> Russia ne mahinon dhoondha, par kuch nahi mila. <chuckle> Par America ke secret underwater sensors ne uske doobne ki aawaaz sun li thi!",
+      "beats": [
+        {
+          "layout": "split_screen",
+          "weight": 1.0,
+          "side": "left",
+          "image_url": "https://upload.wikimedia.org/wikipedia/commons/b/b2/Location_of_the_Pacific_Ocean.png",
+          "image_credit": "Wikimedia Commons · Pacific Ocean Map",
+          "kicker": "MARCH 1968",
+          "keywords": ["2,500 KM", "NORTH OF", "HAWAII"],
+          "subtext": "Soviet submarine K-129 vanishes without a trace",
+          "accent": "accent"
+        },
+        {
+          "layout": "evidence_card",
+          "weight": 1.1,
+          "image_url": "https://upload.wikimedia.org/wikipedia/commons/3/3e/Soviet_ballistic_missile_submarine_K-129.jpg",
+          "doc_ref": "NAVAL INTEL · SOSUS LOG",
+          "stamp": "CLASSIFIED",
+          "title": "ACOUSTIC EVENT DETECTED",
+          "body": "US Navy underwater hydrophones triangulated the exact implosion blast of K-129 deep below the Pacific.",
+          "highlight": "exact implosion blast",
+          "accent": "accent"
+        },
+        {
+          "layout": "full_image_zoom",
+          "weight": 1.0,
+          "image_url": "https://upload.wikimedia.org/wikipedia/commons/3/36/Titan_Nuclear_Missile_in_ICBM_Launch_Silo.jpg",
+          "image_credit": "Wikimedia Commons · CC0 (Nuclear Missile Silo)",
+          "camera_move": "pan_up",
+          "kicker": "WHY CIA WANTED IT",
+          "headline": "MISSILES & CODES",
+          "subtext": "Soviet warheads, torpedoes & secret cipher books",
+          "accent": "secondary"
+        },
+        {
+          "layout": "stat_counter",
+          "weight": 0.9,
+          "image_url": "https://upload.wikimedia.org/wikipedia/commons/e/e1/CIA_New_HQ_Entrance.jpg",
+          "kicker": "LOST SOVIET CREW",
+          "stat": "98",
+          "label": "SAILORS ON BOARD K-129",
+          "subtext": "Zero survivors · Deep ocean tomb",
+          "accent": "secondary"
+        },
+        {
+          "layout": "full_image_zoom",
+          "weight": 0.85,
+          "image_url": "https://upload.wikimedia.org/wikipedia/commons/e/e1/CIA_New_HQ_Entrance.jpg",
+          "image_credit": "CIA Archive · Public Domain",
+          "camera_move": "punch_in",
+          "kicker": "LANGLEY, VIRGINIA",
+          "headline": "OPERATION BEGINS",
+          "subtext": "CIA plans the impossible salvage",
+          "accent": "accent"
+        }
+      ]
     },
     {
-      "id": "scene_03_kal007",
-      "chapter": "1 SEPT 1983 · 25 DAYS EARLIER",
-      "badge": "TENSION SPIKES",
-      "visual_type": "photo_ken_burns",
-      "narration": "Sirf 25 din pehle, 1 September 1983 ko, Soviet fighter jets ne civilian plane Korean Air Lines Flight 007 ko galti se spy plane samajh kar gira diya tha. 269 innocent logon ki jaan gayi — aur Cold War ubaal par tha.",
-      "spoken": "Sirf pachchees din pehle, ek September unnees sau tirasi ko, Soviet fighter jets ne ek civilian plane, Korean Air Lines Flight zero zero seven, ko galti se spy plane samajh kar gira diya tha. Do sau unhattar innocent logon ki jaan gayi, aur dono deshon mein jung ka mahaul bilkul ban chuka tha!",
-      "image_url": "https://upload.wikimedia.org/wikipedia/commons/e/e7/Boeing_747-2B5B%2C_Korean_Air_Lines_AN0600191.jpg",
-      "image_credit": "Wikimedia Commons · Korean Air Lines Boeing 747",
-      "camera": {
-        "movement": "pan_left",
-        "start_zoom": 1.06,
-        "end_zoom": 1.17
-      },
-      "kinetic_text": {
-        "kicker": "KAL 007 INCIDENT · SEPT 1",
-        "stat": "269",
-        "stat_label": "PASSENGERS & CREW KILLED",
-        "subtext": "25 days before the midnight alarm at Serpukhov-15",
-        "style": "slide_left",
-        "accent": "amber"
-      },
-      "transition": "crossfade"
+      "id": "scene_03_howard_hughes",
+      "chapter": "1970–1973 · THE COVER STORY",
+      "badge": "BILLIONAIRE DECOY",
+      "voice_direction": "intrigued, clever storytelling tone, slightly amused at the audacity of the CIA cover story",
+      "narration": "Ab sabse badi dikkat thi: itna bada rescue ship banayenge toh Russia ko shaq ho jayega! [short pause] Toh CIA ne ek masterstroke khela. Unhone eccentric billionaire Howard Hughes ko hire kiya aur duniya ko bola — 'Hum samundar se precious minerals nikalne ka mining ship bana rahe hain!' [chuckle] Poori duniya maan gayi.",
+      "spoken": "Ab sabse badi dikkat thi: itna bada rescue ship banayenge toh Russia ko shaq ho jayega! <short pause> Toh CIA ne ek masterstroke khela. Unhone eccentric billionaire Howard Hughes ko hire kiya aur duniya ko bola, hum samundar se precious minerals nikaalne ka mining ship bana rahe hain! <chuckle> Poori duniya maan gayi!",
+      "beats": [
+        {
+          "layout": "split_screen",
+          "weight": 1.0,
+          "side": "right",
+          "image_url": "https://upload.wikimedia.org/wikipedia/commons/1/1b/Howard_Hughes_1938.jpg",
+          "image_credit": "Wikimedia Commons · Public Domain (Howard Hughes)",
+          "kicker": "THE FRONT MAN",
+          "keywords": ["HOWARD", "HUGHES", "COVER STORY"],
+          "subtext": "Billionaire aviator lent his name to fool the Soviets",
+          "accent": "accent"
+        },
+        {
+          "layout": "evidence_card",
+          "weight": 1.0,
+          "image_url": "https://upload.wikimedia.org/wikipedia/commons/c/ce/Project_Azorian_Released_Files_01-04-2010_Page_21.jpg",
+          "doc_ref": "PRESS COVER · 1972",
+          "stamp": "FAKE MISSION",
+          "title": "DEEP-SEA MINING CLAIM",
+          "body": "The CIA told the world Hughes was mining manganese nodules from the Pacific seabed—pure theatre.",
+          "highlight": "manganese nodules",
+          "accent": "secondary"
+        },
+        {
+          "layout": "full_image_zoom",
+          "weight": 0.9,
+          "image_url": "https://upload.wikimedia.org/wikipedia/commons/3/3c/Hughes_Glomar_Explorer_At_Port_of_Long_Beach.jpg",
+          "image_credit": "Wikimedia Commons · CC BY-SA 3.0",
+          "camera_move": "pan_right",
+          "kicker": "BUILT IN SECRET",
+          "headline": "GLOMAR EXPLORER",
+          "subtext": "A 619-foot floating CIA spy machine disguised as industry",
+          "accent": "accent"
+        },
+        {
+          "layout": "stat_counter",
+          "weight": 0.85,
+          "image_url": "https://upload.wikimedia.org/wikipedia/commons/c/cb/Hughes_Glomar_Explorer_-_Port_of_Long_Beach-01.jpg",
+          "kicker": "SHIP WEIGHT",
+          "stat": "50,000 TONS",
+          "label": "HIDDEN MOON POOL INSIDE",
+          "subtext": "Large enough to swallow a full submarine unseen",
+          "accent": "accent"
+        },
+        {
+          "layout": "split_screen",
+          "weight": 0.85,
+          "side": "left",
+          "image_url": "https://upload.wikimedia.org/wikipedia/commons/c/cb/Hughes_Glomar_Explorer_-_Port_of_Long_Beach-01.jpg",
+          "image_credit": "Wikimedia Commons · Long Beach",
+          "kicker": "PUBLIC REACTION",
+          "keywords": ["THE WORLD", "BELIEVED", "EVERY WORD"],
+          "subtext": "Global press bought the mining story completely",
+          "accent": "secondary"
+        }
+      ]
     },
     {
-      "id": "scene_04_petrov",
-      "chapter": "SERPUKHOV-15 · SECRET BUNKER",
-      "badge": "DUTY OFFICER",
-      "visual_type": "photo_ken_burns",
-      "narration": "Us khaufnak raat, Moscow ke paas Serpukhov-15 command bunker ki zimmedari ek 44 saal ke officer par thi — Lt. Col. Stanislav Petrov. Asal mein woh us raat duty par hona bhi nahi chahiye the; woh bas ek colleague ki shift cover kar rahe the!",
-      "spoken": "Us khaufnak raat, Moscow ke paas Serpukhov pandrah command bunker ki zimmedari ek chawaalees saal ke engineer par thi, Lieutenant Colonel Stanislav Petrov. Hairaan karne wali baat yeh thi ki us raat unki duty bhi nahi thi! Woh sirf apne ek bimaar colleague ki jagah shift cover kar rahe the.",
-      "image_url": "https://upload.wikimedia.org/wikipedia/commons/6/67/Stanislaw-jewgrafowitsch-petrow-2016.jpg",
-      "image_credit": "Wikimedia Commons · CC BY-SA 4.0 (Stanislav Petrov)",
-      "camera": {
-        "movement": "zoom_in",
-        "start_zoom": 1.01,
-        "end_zoom": 1.10
-      },
-      "kinetic_text": {
-        "kicker": "SOVIET AIR DEFENCE",
-        "headline": "STANISLAV PETROV",
-        "subtext": "Age 44 · Engineer & Duty Officer · Not his scheduled shift",
-        "style": "fade_up",
-        "accent": "cyan"
-      },
-      "transition": "crossfade"
+      "id": "scene_04_clementine",
+      "chapter": "ENGINEERING THE IMPOSSIBLE",
+      "badge": "THE CLAW",
+      "voice_direction": "energetic, awestruck analytical documentary tone",
+      "narration": "Is ship ke pet ke andar ek secret darwaza tha — jise kehte hain 'Moon Pool'. [short pause] Usse ek vishal steel ka panja, 'Clementine', neeche utara gaya. Socho — 3 mile gehre pipe se 1,750 ton ki submarine pakadna, bina toote! [sigh] Yeh duniya ke itihaas ka sabse mushkil engineering stunt tha.",
+      "spoken": "Is ship ke pet ke andar ek secret darwaza tha, jise kehte hain Moon Pool. <short pause> Usse ek vishaal steel ka panja, Clementine, neeche utaara gaya. Socho, teen mile gehre pipe se satrah sau pachaas ton ki submarine pakadna, bina toote! <sigh> Yeh duniya ke itihaas ka sabse mushkil engineering stunt tha.",
+      "beats": [
+        {
+          "layout": "full_image_zoom",
+          "weight": 0.9,
+          "image_url": "https://upload.wikimedia.org/wikipedia/commons/c/cb/Hughes_Glomar_Explorer_-_Port_of_Long_Beach-01.jpg",
+          "image_credit": "Wikimedia Commons · Port of Long Beach",
+          "camera_move": "punch_in",
+          "kicker": "HIDDEN DECK",
+          "headline": "SECRET MOON POOL",
+          "subtext": "Retractable floor doors concealed the recovery chamber",
+          "accent": "accent"
+        },
+        {
+          "layout": "split_screen",
+          "weight": 0.95,
+          "side": "left",
+          "image_url": "https://upload.wikimedia.org/wikipedia/commons/7/7b/Model_of_the_sunken_and_deteriorated_K-129_submarine_was_created_by_the_CIA_during_the_AZORIAN_mission_that_has_never_been_displayed_before_at_the_CIA_Museum_in_2022.jpg",
+          "image_credit": "CIA Museum (2022) · Public Domain",
+          "kicker": "CAPTURE VEHICLE",
+          "keywords": ["GIANT STEEL", "CLAW:", "CLEMENTINE"],
+          "subtext": "Engineered to clamp onto the hull 3 miles below",
+          "accent": "secondary"
+        },
+        {
+          "layout": "stat_counter",
+          "weight": 0.85,
+          "image_url": "https://upload.wikimedia.org/wikipedia/commons/1/1e/USNS_Glomar_Explorer_%28T-AG-193%29.jpg",
+          "kicker": "TARGET LIFT WEIGHT",
+          "stat": "1,750 TONS",
+          "label": "SUBMERGED STEEL & WATER",
+          "subtext": "Lowered on 300+ linked 60-foot steel pipe sections",
+          "accent": "accent"
+        },
+        {
+          "layout": "evidence_card",
+          "weight": 0.95,
+          "image_url": "https://upload.wikimedia.org/wikipedia/commons/c/ce/Project_Azorian_Released_Files_01-04-2010_Page_21.jpg",
+          "doc_ref": "DECLASSIFIED · CIA ARCHIVE",
+          "stamp": "NO MARGIN",
+          "title": "SINGLE SHOT OPERATION",
+          "body": "Heavy swells or a single snapping tine would send the entire nuclear wreck plunging back to the ocean floor.",
+          "highlight": "single snapping tine",
+          "accent": "secondary"
+        },
+        {
+          "layout": "stat_counter",
+          "weight": 0.8,
+          "image_url": "https://upload.wikimedia.org/wikipedia/commons/3/3c/Hughes_Glomar_Explorer_At_Port_of_Long_Beach.jpg",
+          "kicker": "PIPE STRING LENGTH",
+          "stat": "300+",
+          "label": "STEEL PIPE SECTIONS",
+          "subtext": "Assembled piece by piece above the abyss",
+          "accent": "accent"
+        }
+      ]
     },
     {
-      "id": "scene_05_alert_chart",
-      "chapter": "00:15 AM – 00:22 AM · OKO SYSTEM",
-      "badge": "LAUNCH WARNING",
-      "visual_type": "chart_line",
-      "narration": "Pehle 1 missile ka alert aaya — status tha 'HIGH RELIABILITY'. Petrov ke paseene chhoot gaye. Agle hi kuch seconds mein screen par 2, phir 3, 4, aur 5 missiles dikhne lagi! Computer cheekh raha tha: yeh asli nuclear attack hai!",
-      "spoken": "Pehle ek missile ka alert aaya, status tha high reliability! Petrov ke paseene chhoot gaye. Agle hi kuch seconds mein screen par do, phir teen, chaar, aur paanch missiles dikhne lagi! Ab computer cheekh cheekh kar bol raha tha, yeh ek asli nuclear attack hai!",
-      "image_url": "https://upload.wikimedia.org/wikipedia/commons/1/12/Chernobyl-_Duga_radar_%2838155644344%29.jpg",
-      "image_credit": "Jorge Franganillo · CC BY 2.0 (Duga Radar)",
-      "camera": {
-        "movement": "zoom_out",
-        "start_zoom": 1.14,
-        "end_zoom": 1.03
-      },
-      "chart": {
-        "title": "OKO SATELLITE ALERT ESCALATION",
-        "subtitle": "Reported incoming US Minuteman ICBMs within minutes (26 Sept 1983)",
-        "color": "crimson",
-        "max_value": 6,
-        "y_ticks": [0, 1, 2, 3, 4, 5, 6],
-        "unit": "",
-        "points": [
-          {"label": "00:14 AM", "value": 0, "note": "Normal"},
-          {"label": "00:15 AM", "value": 1, "note": "1st ICBM"},
-          {"label": "00:17 AM", "value": 2, "note": "2nd Launch"},
-          {"label": "00:18 AM", "value": 3, "note": "3rd Launch"},
-          {"label": "00:20 AM", "value": 4, "note": "4th Launch"},
-          {"label": "00:22 AM", "value": 5, "note": "MAX ALERT"}
-        ]
-      },
-      "transition": "crossfade"
+      "id": "scene_05_climax_snap",
+      "chapter": "AUGUST 1974 · THE DISASTER",
+      "badge": "CRITICAL FAILURE",
+      "voice_direction": "urgent, breathless, shocked thriller delivery with sharp pause before the snap",
+      "narration": "August 1974 mein operation shuru hua. [short pause] Paas mein Soviet spy ships ghoom rahe the — par unhe bhanak tak nahi lagi! Claw ne submarine pakdi... aur upar kheenchne lagi. 10,000 feet... 8,000 feet... [gasp] aur phir ek bhayanak karrak ke saath — DO STEEL CLAWS TOOT GAYE!",
+      "spoken": "August unnees sau chauhattar mein operation shuru hua. <short pause> Paas mein Soviet spy ships ghoom rahe the, par unhe bhanak tak nahi lagi! Claw ne submarine pakdi... aur oopar kheenchne lagi. Das hazaar feet... aath hazaar feet... <gasp> aur phir ek bhayaanakh karrak ke saath... DO STEEL CLAWS TOOT GAYE!",
+      "beats": [
+        {
+          "layout": "full_image_zoom",
+          "weight": 0.9,
+          "image_url": "https://upload.wikimedia.org/wikipedia/commons/1/1e/USNS_Glomar_Explorer_%28T-AG-193%29.jpg",
+          "image_credit": "CIA Archive · Public Domain",
+          "camera_move": "pan_left",
+          "kicker": "AUGUST 1974 · UNDER WATCH",
+          "headline": "SOVIET SPIES NEARBY",
+          "subtext": "Russian vessels watched right next to the secret lift",
+          "accent": "secondary"
+        },
+        {
+          "layout": "stat_counter",
+          "weight": 0.85,
+          "image_url": "https://upload.wikimedia.org/wikipedia/commons/7/7b/Model_of_the_sunken_and_deteriorated_K-129_submarine_was_created_by_the_CIA_during_the_AZORIAN_mission_that_has_never_been_displayed_before_at_the_CIA_Museum_in_2022.jpg",
+          "kicker": "LIFTING FROM THE ABYSS",
+          "stat": "10,000 FT",
+          "label": "CLAW LOCKED ON TARGET",
+          "subtext": "Ascending slowly through pitch-black water",
+          "accent": "accent"
+        },
+        {
+          "layout": "stat_counter",
+          "weight": 0.8,
+          "image_url": "https://upload.wikimedia.org/wikipedia/commons/b/b2/Location_of_the_Pacific_Ocean.png",
+          "kicker": "TENSION SPIKING",
+          "stat": "8,000 FT",
+          "label": "HALFWAY TO THE SURFACE",
+          "subtext": "Steel pipe groaned under extreme ocean swell",
+          "accent": "secondary"
+        },
+        {
+          "layout": "full_image_zoom",
+          "weight": 1.0,
+          "boom": true,
+          "image_url": "https://upload.wikimedia.org/wikipedia/commons/8/86/Operation_Crossroads_Baker_%28wide%29.jpg",
+          "image_credit": "US Dept of Defense · Public Domain",
+          "camera_move": "punch_in",
+          "kicker": "CATASTROPHIC FAILURE",
+          "headline": "TWO TINES SNAPPED",
+          "subtext": "Two-thirds of K-129 tore loose and plunged back down",
+          "accent": "danger"
+        },
+        {
+          "layout": "split_screen",
+          "weight": 0.9,
+          "side": "right",
+          "image_url": "https://upload.wikimedia.org/wikipedia/commons/7/7b/Model_of_the_sunken_and_deteriorated_K-129_submarine_was_created_by_the_CIA_during_the_AZORIAN_mission_that_has_never_been_displayed_before_at_the_CIA_Museum_in_2022.jpg",
+          "kicker": "LOST BACK TO DEEP",
+          "keywords": ["66% OF", "K-129 LOST", "FOREVER"],
+          "subtext": "Nuclear missiles & main hull fell back 3 miles deep",
+          "accent": "danger"
+        }
+      ]
     },
     {
-      "id": "scene_06_protocol",
-      "chapter": "T-MINUS 20 MINUTES · IMPACT WINDOW",
-      "badge": "FATAL PROTOCOL",
-      "visual_type": "photo_ken_burns",
-      "narration": "America se Moscow tak ek ICBM ko pahunchne mein sirf 20 minute lagte hain. Soviet protocol seedha tha: alert aaye toh turant top generals ko report karo, aur woh poori taqat se retaliation launch kar denge. Faisla sirf ek insaan ke haath mein tha.",
-      "spoken": "America se Moscow tak ek nuclear missile ko pahunchne mein sirf bees minute lagte hain. Soviet protocol bilkul seedha tha: alert aaye toh turant upar ke generals ko report karo, aur woh badle mein apni poori nuclear fauj launch kar denge. Duniya ki kismat sirf ek insaan ke haath mein thi!",
-      "image_url": "https://upload.wikimedia.org/wikipedia/commons/f/f5/Minuteman_III_launch.jpg",
-      "image_credit": "US Air Force · Public Domain (Minuteman III ICBM)",
-      "camera": {
-        "movement": "pan_up",
-        "start_zoom": 1.04,
-        "end_zoom": 1.18
-      },
-      "kinetic_text": {
-        "kicker": "TIME TO IMPACT",
-        "stat": "20 MIN",
-        "stat_label": "MISSILE FLIGHT WINDOW",
-        "subtext": "One phone call away from total nuclear retaliation",
-        "style": "stamp",
-        "accent": "crimson"
-      },
-      "transition": "crossfade"
-    },
-    {
-      "id": "scene_07_logic_chart",
-      "chapter": "PETROV'S GUT INSTINCT",
-      "badge": "CRITICAL ANALYSIS",
-      "visual_type": "chart_bar",
-      "narration": "Par Petrov ne achanak socha: agar America hamla karega, toh sirf 5 missiles kyun bhejega? Unke paas toh 23,000 se zyada warheads hain! Ek real attack mein sainkdon missiles aati. Aur ground radar? Bilkul khaali — zero missiles!",
-      "spoken": "Lekin tabhi Petrov ke dimaag mein ek sawaal aaya. Agar America sach mein hamla karega, toh sirf paanch missiles kyun bhejega? Unke paas toh teis hazaar se zyada warheads the! Aur sabse badi baat, ground radar bilkul khaali tha, zero missiles!",
-      "image_url": "https://upload.wikimedia.org/wikipedia/commons/a/ae/DUGA_Radar_Array_near_Chernobyl%2C_Ukraine_2014.jpg",
-      "image_credit": "Wikimedia Commons · Duga-1 Over-the-Horizon Radar",
-      "camera": {
-        "movement": "zoom_in",
-        "start_zoom": 1.02,
-        "end_zoom": 1.12
-      },
-      "chart": {
-        "title": "WHY PETROV DOUBTED THE COMPUTER",
-        "subtitle": "5 alerted missiles made zero military sense during a full first strike",
-        "max_value": 40000,
-        "bars": [
-          {"label": "USSR Arsenal (1983)", "value": 35800, "color": "crimson", "note": "Retaliation threat"},
-          {"label": "US Arsenal (1983)", "value": 23300, "color": "cyan", "note": "Estimated warheads"},
-          {"label": "Oko Satellite Alert", "value": 5, "color": "amber", "note": "Too small to strike"},
-          {"label": "Ground Radar Hits", "value": 0, "color": "slate", "note": "Nothing detected"}
-        ]
-      },
-      "transition": "crossfade"
-    },
-    {
-      "id": "scene_08_silence",
-      "chapter": "00:22 AM – 00:45 AM · THE WAIT",
-      "badge": "23 MINUTES",
-      "visual_type": "photo_ken_burns",
-      "narration": "Socho us pressure ke baare mein... agar woh galat hue toh? Petrov ne hotline uthayi aur kaha — 'Yeh FALSE ALARM hai.' Agle 23 minute poora bunker sannate mein tha. Har second kisi yug jaisa laga... aur phir, koi blast nahi hua.",
-      "spoken": "Socho us pressure ke baare mein! Agar Petrov galat hue toh? Unhone kaanpte haathon se hotline uthayi aur kaha, yeh ek false alarm hai! Agle teis minute poora bunker sannate mein dooba raha. Har ek second kisi yug jaisa laga... aur phir... kuch bhi nahi hua!",
-      "image_url": "https://upload.wikimedia.org/wikipedia/commons/5/5d/Castle_Bravo_Blast.jpg",
-      "image_credit": "US Department of Energy · Public Domain",
-      "camera": {
-        "movement": "zoom_in",
-        "start_zoom": 1.0,
-        "end_zoom": 1.20
-      },
-      "kinetic_text": {
-        "kicker": "THE LONGEST WAIT",
-        "stat": "23 MIN",
-        "stat_label": "OF ABSOLUTE SILENCE",
-        "subtext": "No explosions · No incoming warheads · World survived",
-        "style": "stamp",
-        "accent": "amber"
-      },
-      "transition": "dip_to_black"
-    },
-    {
-      "id": "scene_09_twist",
-      "chapter": "THE INVESTIGATION · SHOCKING TWIST",
-      "badge": "TRUE CAUSE",
-      "visual_type": "photo_ken_burns",
-      "narration": "Baad ki jaanch mein ek shocking sach samne aaya! Koi missile launch nahi hui thi. Us raat sooraj ki roshni ek rare angle par unche baadlon se takra rahi thi — aur Soviet Oko satellite ne usi glare ko rocket ki aag samajh liya tha!",
-      "spoken": "Baad ki jaanch mein ek aisa sach samne aaya jisne sabke hosh uda diye! Koi missile launch hui hi nahi thi. Us raat sooraj ki roshni ek ajeeb angle par unche baadlon se takra rahi thi, aur Soviet satellite ne usi reflection ko nuclear missile ki aag samajh liya tha!",
-      "image_url": "https://upload.wikimedia.org/wikipedia/commons/3/37/A_colorful_view_of_airglow_layers_at_Earth%27s_horizon.jpg",
-      "image_credit": "NASA STS-122 · Public Domain (Orbital Atmosphere)",
-      "camera": {
-        "movement": "pan_right",
-        "start_zoom": 1.04,
-        "end_zoom": 1.16
-      },
-      "kinetic_text": {
-        "kicker": "FALSE ALARM ROOT CAUSE",
-        "headline": "SUNLIGHT ON CLOUDS",
-        "subtext": "Rare Molniya-orbit reflection fooled satellite sensors",
-        "style": "fade_up",
-        "accent": "cyan"
-      },
-      "transition": "crossfade"
-    },
-    {
-      "id": "scene_10_legacy",
-      "chapter": "1983 – 2017 · LEGACY",
-      "badge": "THE HERO",
-      "visual_type": "photo_ken_burns",
-      "narration": "Iske badle Petrov ko koi medal nahi mila — ulta paperwork mistake par daant padi, aur poori ghatna 15 saal tak secret rahi! 2017 mein woh is duniya se chale gaye, par aaj unhe ek hi naam se yaad rakha jaata hai: The Man Who Saved the World.",
-      "spoken": "Aur iske badle kya unhe koi medal mila? Nahi! Ulta logbook sahi se na bharne par unhe daant padi, aur yeh poori kahani pandrah saal tak secret rakhi gayi. Do hazaar satrah mein woh guzar gaye, par aaj poori duniya Stanislav Petrov ko ek hi naam se jaanti hai: The Man Who Saved the World!",
-      "image_url": "https://upload.wikimedia.org/wikipedia/commons/6/6a/Stanislav_Petrov_memorial_stone.jpg",
-      "image_credit": "Wikimedia Commons · Public Domain (Petrov Memorial, Warsaw)",
-      "camera": {
-        "movement": "zoom_out",
-        "start_zoom": 1.14,
-        "end_zoom": 1.02
-      },
-      "kinetic_text": {
-        "kicker": "STANISLAV PETROV (1939–2017)",
-        "headline": "ONE HUMAN CHOICE",
-        "subtext": "15 years classified · Remembered forever across the globe",
-        "style": "fade_up",
-        "accent": "amber"
-      },
-      "transition": "dip_to_black"
+      "id": "scene_06_recovery_glomar",
+      "chapter": "1974–1975 · THE GLOMAR RESPONSE",
+      "badge": "AFTERMATH",
+      "voice_direction": "reflective, authoritative, calm closing documentary tone",
+      "narration": "Phir bhi CIA ne 38-foot ka aage wala hissa bacha liya — aur 6 Soviet sailors ko poori military honour ke saath samundar mein dafnaya. [short pause] Jab 1975 mein yeh raaz leak hua, CIA ne sirf 5 words ka jawab diya: 'We can neither confirm nor deny.' [sigh] Aur wahi line aaj poori duniya mein mashhoor hai — The Glomar Response.",
+      "spoken": "Phir bhi CIA ne adtees foot ka aage wala hissa bacha liya, aur chheh Soviet sailors ko poori military honour ke saath samundar mein dafnaaya. <short pause> Jab unnees sau pachhattar mein yeh raaz leak hua, CIA ne sirf paanch shabdon ka jawab diya: We can neither confirm nor deny. <sigh> Aur wahi line aaj poori duniya mein mashhoor hai... The Glomar Response!",
+      "beats": [
+        {
+          "layout": "stat_counter",
+          "weight": 0.85,
+          "image_url": "https://upload.wikimedia.org/wikipedia/commons/3/3c/Hughes_Glomar_Explorer_At_Port_of_Long_Beach.jpg",
+          "kicker": "RECOVERED SECTION",
+          "stat": "38 FT",
+          "label": "BOW SECTION SAVED",
+          "subtext": "Torpedoes & intelligence recovered inside Moon Pool",
+          "accent": "accent"
+        },
+        {
+          "layout": "split_screen",
+          "weight": 0.85,
+          "side": "right",
+          "image_url": "https://upload.wikimedia.org/wikipedia/commons/3/3e/Soviet_ballistic_missile_submarine_K-129.jpg",
+          "image_credit": "CIA Archive · Public Domain",
+          "kicker": "BURIAL AT SEA",
+          "keywords": ["6 SOVIET", "SAILORS", "HONORED"],
+          "subtext": "Filmed military ceremony held aboard Glomar Explorer",
+          "accent": "accent"
+        },
+        {
+          "layout": "evidence_card",
+          "weight": 1.05,
+          "image_url": "https://upload.wikimedia.org/wikipedia/commons/e/e1/CIA_New_HQ_Entrance.jpg",
+          "doc_ref": "CIA LEGAL PRECEDENT · 1975",
+          "stamp": "GLOMAR",
+          "title": "OFFICIAL CIA RESPONSE",
+          "body": "When reporters exposed Project Azorian, the CIA coined a legend: We can neither confirm nor deny.",
+          "highlight": "neither confirm nor deny",
+          "accent": "accent"
+        },
+        {
+          "layout": "stat_counter",
+          "weight": 0.8,
+          "image_url": "https://upload.wikimedia.org/wikipedia/commons/c/ce/Project_Azorian_Released_Files_01-04-2010_Page_21.jpg",
+          "kicker": "YEARS KEPT SECRET",
+          "stat": "36 YEARS",
+          "label": "DECLASSIFIED IN 2010",
+          "subtext": "From 1974 heist to public CIA archives",
+          "accent": "secondary"
+        },
+        {
+          "layout": "split_screen",
+          "weight": 0.8,
+          "side": "left",
+          "image_url": "https://upload.wikimedia.org/wikipedia/commons/c/ce/Project_Azorian_Released_Files_01-04-2010_Page_21.jpg",
+          "image_credit": "CIA Declassified Files (2010) · Public Domain",
+          "kicker": "COLD WAR LEGACY",
+          "keywords": ["THE GLOMAR", "RESPONSE", "BORN"],
+          "subtext": "Still cited by intelligence agencies worldwide",
+          "accent": "secondary"
+        },
+        {
+          "layout": "full_image_zoom",
+          "weight": 0.9,
+          "boom": true,
+          "image_url": "https://upload.wikimedia.org/wikipedia/commons/1/1e/USNS_Glomar_Explorer_%28T-AG-193%29.jpg",
+          "image_credit": "CIA Archive · Public Domain",
+          "camera_move": "zoom_out",
+          "kicker": "PROJECT AZORIAN · 1968–1974",
+          "headline": "MISSION IMPOSSIBLE",
+          "subtext": "Subscribe for more declassified Cold War stories",
+          "accent": "accent"
+        }
+      ]
     }
   ]
 }
