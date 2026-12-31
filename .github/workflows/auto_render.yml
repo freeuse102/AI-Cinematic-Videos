@@ -8,6 +8,7 @@ on:
       - "script.json"
       - "render_video.py"
       - "requirements.txt"
+      - "assets/**"
   workflow_dispatch:
 
 permissions:
@@ -54,7 +55,7 @@ jobs:
               fh.write(f"slug={slug}\n")
           EOF
 
-      - name: Render documentary video (Gemini TTS + Micro-Cuts + Procedural SFX)
+      - name: Render documentary video (Locked Charon TTS + Micro-Cuts + CC0 SFX)
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: |
@@ -71,7 +72,7 @@ jobs:
           tag_name: ${{ steps.meta.outputs.tag }}
           name: "${{ steps.meta.outputs.title }}"
           body: |
-            Automatically rendered from `script.json` using **Gemini Expressive TTS** (`google-genai`), **fast-paced micro-cuts**, **dynamic theme engine**, and **procedural SFX & ambient drone**.
+            Automatically rendered from `script.json` using **Gemini Expressive TTS** (`google-genai`, locked `Charon` narrator), **fast-paced micro-cuts (≤ 4s)**, **dynamic theme engine**, and **mastered CC0 cinematic SFX & ambient music (`-16 LUFS`)**.
 
             Download **`output.mp4`** below to watch or save on your phone.
           files: output.mp4

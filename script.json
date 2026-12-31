@@ -3,8 +3,10 @@
   "subtitle": "1968–1974 · The $4 Billion Deep-Ocean Cold War Heist",
   "tts_model": "gemini-3.8-flash-tts",
   "voice": "Charon",
-  "default_voice_direction": "deep, gripping Hindi-English documentary narrator, natural conversational Hinglish cadence, crisp pauses",
-  "ambient_drone_volume": 0.11,
+  "narrator_persona": "Same consistent deep, resonant male Indian documentary narrator speaking natural Hinglish with subtle emotional inflection—never change speaker identity, age, accent, or core vocal timbre",
+  "default_voice_direction": "measured, authoritative documentary delivery with steady pacing",
+  "ambient_bed_volume": 0.11,
+  "max_beat_duration": 4.0,
   "resolution": [1280, 720],
   "fps": 24,
   "lead_in_seconds": 0.25,
@@ -25,15 +27,16 @@
   "scenes": [
     {
       "id": "scene_01_hook",
+      "speaker": "Charon",
       "chapter": "PACIFIC OCEAN · 1974",
       "badge": "TOP SECRET · AZORIAN",
-      "voice_direction": "whispering darkly with intense Cold War suspense, slow dramatic buildup, deliberate pauses",
+      "voice_direction": "steady, suspenseful documentary hook with crisp pauses—keep normal full speaking resonance, no whispering",
       "narration": "Socho [short pause] samundar ki gehrai se 16,500 feet neeche... ek Soviet nuclear submarine dubi hui hai. [gasp] Aur upar America ki CIA chori-chhupe ek 4 billion dollar ke secret ship se poori submarine churane ja rahi hai! [short pause] Yeh kisi Hollywood movie ki kahani nahi — yeh hai Project Azorian.",
-      "spoken": "Socho <short pause> samundar ki gehrai se solah hazaar paanch sau feet neeche... ek Soviet nuclear submarine doobi hui hai. <gasp> Aur oopar America ki CIA chori-chhupe ek chaar billion dollar ke secret ship se poori submarine churaane ja rahi hai! <short pause> Yeh kisi Hollywood movie ki kahani nahi... yeh hai Project Azorian!",
+      "spoken": "Socho <short pause> samundar ki gehrai se solah hazaar paanch sau feet neeche... ek Soviet nuclear submarine doobi hui hai. Aur oopar America ki CIA chori-chhupe ek chaar billion dollar ke secret ship se poori submarine churaane ja rahi hai! <short pause> Yeh kisi Hollywood movie ki kahani nahi... yeh hai Project Azorian!",
       "beats": [
         {
           "layout": "full_image_zoom",
-          "weight": 1.2,
+          "weight": 1.1,
           "boom": true,
           "hero": true,
           "image_url": "https://upload.wikimedia.org/wikipedia/commons/1/1e/USNS_Glomar_Explorer_%28T-AG-193%29.jpg",
@@ -84,16 +87,28 @@
           "headline": "NOT A MOVIE",
           "subtext": "Actual CIA model of sunken K-129",
           "accent": "accent"
+        },
+        {
+          "layout": "evidence_card",
+          "weight": 0.9,
+          "image_url": "https://upload.wikimedia.org/wikipedia/commons/c/ce/Project_Azorian_Released_Files_01-04-2010_Page_21.jpg",
+          "doc_ref": "CIA ARCHIVE · 1974",
+          "stamp": "TOP SECRET",
+          "title": "OPERATION AZORIAN",
+          "body": "A covert deep-ocean recovery engineered in complete secrecy during the Cold War.",
+          "highlight": "complete secrecy",
+          "accent": "accent"
         }
       ]
     },
     {
       "id": "scene_02_k129_sinks",
+      "speaker": "Charon",
       "chapter": "MARCH 1968 · LOST AT SEA",
       "badge": "SUBMARINE K-129",
-      "voice_direction": "calm analytical documentary tone with subtle tension building up",
+      "voice_direction": "calm analytical documentary tone with subtle tension",
       "narration": "Kahani shuru hoti hai March 1968 mein. Soviet Union ki ballistic missile submarine K-129 achanak Pacific Ocean se gayab ho jaati hai. [short pause] Russia ne mahinon dhoondha, par kuch nahi mila. [chuckle] Par America ke secret underwater sensors ne uske doobne ki aawaaz sun li thi!",
-      "spoken": "Kahani shuru hoti hai March unnees sau arsath mein. Soviet Union ki ballistic missile submarine K one two nine achanak Pacific Ocean se gayab ho jaati hai. <short pause> Russia ne mahinon dhoondha, par kuch nahi mila. <chuckle> Par America ke secret underwater sensors ne uske doobne ki aawaaz sun li thi!",
+      "spoken": "Kahani shuru hoti hai March unnees sau arsath mein. Soviet Union ki ballistic missile submarine K one two nine achanak Pacific Ocean se gayab ho jaati hai. <short pause> Russia ne mahinon dhoondha, par kuch nahi mila. <short pause> Par America ke secret underwater sensors ne uske doobne ki aawaaz sun li thi!",
       "beats": [
         {
           "layout": "split_screen",
@@ -108,7 +123,7 @@
         },
         {
           "layout": "evidence_card",
-          "weight": 1.1,
+          "weight": 1.0,
           "image_url": "https://upload.wikimedia.org/wikipedia/commons/3/3e/Soviet_ballistic_missile_submarine_K-129.jpg",
           "doc_ref": "NAVAL INTEL · SOSUS LOG",
           "stamp": "CLASSIFIED",
@@ -119,7 +134,7 @@
         },
         {
           "layout": "full_image_zoom",
-          "weight": 1.0,
+          "weight": 0.95,
           "image_url": "https://upload.wikimedia.org/wikipedia/commons/3/36/Titan_Nuclear_Missile_in_ICBM_Launch_Silo.jpg",
           "image_credit": "Wikimedia Commons · CC0 (Nuclear Missile Silo)",
           "camera_move": "pan_up",
@@ -153,11 +168,12 @@
     },
     {
       "id": "scene_03_howard_hughes",
+      "speaker": "Charon",
       "chapter": "1970–1973 · THE COVER STORY",
       "badge": "BILLIONAIRE DECOY",
-      "voice_direction": "intrigued, clever storytelling tone, slightly amused at the audacity of the CIA cover story",
+      "voice_direction": "intrigued, confident documentary tone with light wry inflection",
       "narration": "Ab sabse badi dikkat thi: itna bada rescue ship banayenge toh Russia ko shaq ho jayega! [short pause] Toh CIA ne ek masterstroke khela. Unhone eccentric billionaire Howard Hughes ko hire kiya aur duniya ko bola — 'Hum samundar se precious minerals nikalne ka mining ship bana rahe hain!' [chuckle] Poori duniya maan gayi.",
-      "spoken": "Ab sabse badi dikkat thi: itna bada rescue ship banayenge toh Russia ko shaq ho jayega! <short pause> Toh CIA ne ek masterstroke khela. Unhone eccentric billionaire Howard Hughes ko hire kiya aur duniya ko bola, hum samundar se precious minerals nikaalne ka mining ship bana rahe hain! <chuckle> Poori duniya maan gayi!",
+      "spoken": "Ab sabse badi dikkat thi: itna bada rescue ship banayenge toh Russia ko shaq ho jayega! <short pause> Toh CIA ne ek masterstroke khela. Unhone eccentric billionaire Howard Hughes ko hire kiya aur duniya ko bola, hum samundar se precious minerals nikaalne ka mining ship bana rahe hain! <short pause> Poori duniya maan gayi!",
       "beats": [
         {
           "layout": "split_screen",
@@ -217,11 +233,12 @@
     },
     {
       "id": "scene_04_clementine",
+      "speaker": "Charon",
       "chapter": "ENGINEERING THE IMPOSSIBLE",
       "badge": "THE CLAW",
-      "voice_direction": "energetic, awestruck analytical documentary tone",
+      "voice_direction": "measured, analytical tone highlighting engineering scale",
       "narration": "Is ship ke pet ke andar ek secret darwaza tha — jise kehte hain 'Moon Pool'. [short pause] Usse ek vishal steel ka panja, 'Clementine', neeche utara gaya. Socho — 3 mile gehre pipe se 1,750 ton ki submarine pakadna, bina toote! [sigh] Yeh duniya ke itihaas ka sabse mushkil engineering stunt tha.",
-      "spoken": "Is ship ke pet ke andar ek secret darwaza tha, jise kehte hain Moon Pool. <short pause> Usse ek vishaal steel ka panja, Clementine, neeche utaara gaya. Socho, teen mile gehre pipe se satrah sau pachaas ton ki submarine pakadna, bina toote! <sigh> Yeh duniya ke itihaas ka sabse mushkil engineering stunt tha.",
+      "spoken": "Is ship ke pet ke andar ek secret darwaza tha, jise kehte hain Moon Pool. <short pause> Usse ek vishaal steel ka panja, Clementine, neeche utaara gaya. Socho, teen mile gehre pipe se satrah sau pachaas ton ki submarine pakadna, bina toote! <short pause> Yeh duniya ke itihaas ka sabse mushkil engineering stunt tha.",
       "beats": [
         {
           "layout": "full_image_zoom",
@@ -280,11 +297,12 @@
     },
     {
       "id": "scene_05_climax_snap",
+      "speaker": "Charon",
       "chapter": "AUGUST 1974 · THE DISASTER",
       "badge": "CRITICAL FAILURE",
-      "voice_direction": "urgent, breathless, shocked thriller delivery with sharp pause before the snap",
+      "voice_direction": "slightly brisker, tense climax delivery keeping the same deep resonant timbre",
       "narration": "August 1974 mein operation shuru hua. [short pause] Paas mein Soviet spy ships ghoom rahe the — par unhe bhanak tak nahi lagi! Claw ne submarine pakdi... aur upar kheenchne lagi. 10,000 feet... 8,000 feet... [gasp] aur phir ek bhayanak karrak ke saath — DO STEEL CLAWS TOOT GAYE!",
-      "spoken": "August unnees sau chauhattar mein operation shuru hua. <short pause> Paas mein Soviet spy ships ghoom rahe the, par unhe bhanak tak nahi lagi! Claw ne submarine pakdi... aur oopar kheenchne lagi. Das hazaar feet... aath hazaar feet... <gasp> aur phir ek bhayaanakh karrak ke saath... DO STEEL CLAWS TOOT GAYE!",
+      "spoken": "August unnees sau chauhattar mein operation shuru hua. <short pause> Paas mein Soviet spy ships ghoom rahe the, par unhe bhanak tak nahi lagi! Claw ne submarine pakdi... aur oopar kheenchne lagi. Das hazaar feet... aath hazaar feet... <short pause> aur phir ek bhayaanakh karrak ke saath... DO STEEL CLAWS TOOT GAYE!",
       "beats": [
         {
           "layout": "full_image_zoom",
@@ -343,11 +361,12 @@
     },
     {
       "id": "scene_06_recovery_glomar",
+      "speaker": "Charon",
       "chapter": "1974–1975 · THE GLOMAR RESPONSE",
       "badge": "AFTERMATH",
-      "voice_direction": "reflective, authoritative, calm closing documentary tone",
+      "voice_direction": "calm, reflective, authoritative closing documentary tone",
       "narration": "Phir bhi CIA ne 38-foot ka aage wala hissa bacha liya — aur 6 Soviet sailors ko poori military honour ke saath samundar mein dafnaya. [short pause] Jab 1975 mein yeh raaz leak hua, CIA ne sirf 5 words ka jawab diya: 'We can neither confirm nor deny.' [sigh] Aur wahi line aaj poori duniya mein mashhoor hai — The Glomar Response.",
-      "spoken": "Phir bhi CIA ne adtees foot ka aage wala hissa bacha liya, aur chheh Soviet sailors ko poori military honour ke saath samundar mein dafnaaya. <short pause> Jab unnees sau pachhattar mein yeh raaz leak hua, CIA ne sirf paanch shabdon ka jawab diya: We can neither confirm nor deny. <sigh> Aur wahi line aaj poori duniya mein mashhoor hai... The Glomar Response!",
+      "spoken": "Phir bhi CIA ne adtees foot ka aage wala hissa bacha liya, aur chheh Soviet sailors ko poori military honour ke saath samundar mein dafnaaya. <short pause> Jab unnees sau pachhattar mein yeh raaz leak hua, CIA ne sirf paanch shabdon ka jawab diya: We can neither confirm nor deny. <short pause> Aur wahi line aaj poori duniya mein mashhoor hai... The Glomar Response!",
       "beats": [
         {
           "layout": "stat_counter",

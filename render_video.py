@@ -36,7 +36,6 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageFont, ImageOps
-from scipy import signal
 
 # MoviePy v1 / v2 compatibility
 try:
@@ -404,6 +403,13 @@ GEMINI_TTS_MODELS = [
     "gemini-3.8-flash-lite-tts",
 ]
 
+DEFAULT_NARRATOR_VOICE = "Charon"
+LOCKED_PERSONA_PROMPT = (
+    "Same consistent deep, resonant male Indian documentary narrator speaking "
+    "natural Hinglish with subtle emotional inflection—never change speaker "
+    "identity, age, accent, or core vocal timbre"
+)
+
 
 def _save_gemini_audio_bytes(raw_bytes: bytes, mime_type: str, out_wav: Path) -> None:
     """Save Gemini output audio (RIFF WAV or raw PCM L16) as a valid WAV file."""
@@ -427,10 +433,26 @@ def _extract_retry_seconds(err_text: str, attempt: int) -> float:
     return min(45.0, 5.0 * (2 ** (attempt - 1)))
 
 
+def build_locked_style_prompt(
+    voice: str,
+    default_voice: str,
+    voice_direction: str,
+    persona_prompt: str,
+) -> str:
+    """Keep narrator timbre locked across scenes while permitting gentle tone/pacing shifts."""
+    tone = voice_direction.strip()
+    if voice == default_voice:
+        if tone:
+            return f"{persona_prompt}. Gentle pacing and tone for this segment: {tone}."
+        return f"{persona_prompt}."
+    # Explicit alternate character voice (e.g., Kore / Puck quote)
+    return tone or "natural, expressive dramatic quote"
+
+
 def synthesize_gemini_tts(
     spoken_text: str,
     voice: str,
-    voice_direction: str,
+    style_prompt: str,
     primary_model: str,
     out_wav: Path,
     api_key: str,
@@ -445,11 +467,11 @@ def synthesize_gemini_tts(
 
     tts_text = normalize_for_gemini_tts(spoken_text)
     content_item: Dict[str, Any] = {"type": "text", "text": tts_text}
-    if voice_direction.strip():
+    if style_prompt.strip():
         content_item["annotations"] = [
             {
                 "type": "speech_metadata",
-                "style": voice_direction.strip(),
+                "style": style_prompt.strip(),
             }
         ]
 
@@ -539,13 +561,13 @@ def generate_mock_wav(spoken_text: str, out_wav: Path) -> float:
 def generate_scene_audio(
     spoken_text: str,
     voice: str,
-    voice_direction: str,
+    style_prompt: str,
     model_name: str,
     cache_dir: Path,
     no_cache: bool,
     mock_audio: bool,
 ) -> Tuple[Path, float]:
-    key_src = f"{model_name}|{voice}|{voice_direction}|{spoken_text}|mock={mock_audio}".encode("utf-8")
+    key_src = f"{model_name}|{voice}|{style_prompt}|{spoken_text}|mock={mock_audio}".encode("utf-8")
     digest = hashlib.sha256(key_src).hexdigest()[:16]
     wav_path = cache_dir / f"gemini_tts_{digest}.wav"
 
@@ -566,7 +588,7 @@ def generate_scene_audio(
     synthesize_gemini_tts(
         spoken_text=spoken_text,
         voice=voice,
-        voice_direction=voice_direction,
+        style_prompt=style_prompt,
         primary_model=model_name,
         out_wav=wav_path,
         api_key=api_key,
@@ -664,108 +686,86 @@ def load_audio_mono_44k(path: Path) -> np.ndarray:
     return arr.copy()
 
 
-def synth_ambient_drone(duration: float, sr: int = AUDIO_SR) -> np.ndarray:
-    """Dark evolving cinematic suspense drone + subtle sonar ping harmonics."""
-    n = int(math.ceil(duration * sr))
-    t = np.arange(n, dtype=np.float32) / float(sr)
-
-    # Detuned deep sub-bass pad (D1 / A1 tension interval)
-    lfo1 = 0.55 + 0.45 * np.sin(2.0 * np.pi * 0.045 * t)
-    lfo2 = 0.50 + 0.50 * np.sin(2.0 * np.pi * 0.072 * t + 1.3)
-    sub = (
-        0.50 * np.sin(2.0 * np.pi * 43.65 * t)
-        + 0.30 * np.sin(2.0 * np.pi * 65.41 * t + 0.4) * lfo1
-        + 0.18 * np.sin(2.0 * np.pi * 87.31 * t) * lfo2
-        + 0.12 * np.sin(2.0 * np.pi * 46.25 * t) * (1.0 - lfo1)  # subtle minor-2nd tension beat
-    )
-
-    # Filtered deep-ocean / bunker rumble noise
-    rng = np.random.default_rng(1974)
-    noise = rng.standard_normal(n).astype(np.float32)
-    sos_lp = signal.butter(4, 140.0 / (sr / 2.0), btype="low", output="sos")
-    rumble = signal.sosfilt(sos_lp, noise).astype(np.float32)
-    rumble = rumble / max(1e-5, float(np.std(rumble))) * 0.22 * (0.65 + 0.35 * lfo2)
-
-    drone = sub + rumble
-
-    # Subtle distant sonar ping every ~9.5 seconds
-    ping_interval = 9.5
-    ping_len = int(1.6 * sr)
-    tp = np.arange(ping_len, dtype=np.float32) / float(sr)
-    ping_wave = (
-        np.sin(2.0 * np.pi * 980.0 * tp) * np.exp(-tp * 3.8)
-        + 0.25 * np.sin(2.0 * np.pi * 1960.0 * tp) * np.exp(-tp * 6.0)
-    ) * 0.055
-    pos = int(3.2 * sr)
-    while pos + ping_len < n:
-        drone[pos : pos + ping_len] += ping_wave
-        pos += int(ping_interval * sr)
-
-    # Smooth fade in & out
-    fade_in = min(n, int(1.8 * sr))
-    fade_out = min(n, int(2.6 * sr))
-    drone[:fade_in] *= np.linspace(0.0, 1.0, fade_in, dtype=np.float32)
-    drone[-fade_out:] *= np.linspace(1.0, 0.0, fade_out, dtype=np.float32)
-
-    # Normalize to clean unit peak before mixing at 10–12%
-    peak = max(1e-5, float(np.max(np.abs(drone))))
-    return (drone / peak).astype(np.float32)
+SFX_DIR = Path(__file__).resolve().parent / "assets" / "sfx"
 
 
-def synth_whoosh_sfx(sr: int = AUDIO_SR, dur: float = 0.36) -> np.ndarray:
-    n = int(dur * sr)
-    rng = np.random.default_rng(707)
-    noise = rng.standard_normal(n).astype(np.float32)
-    # Time-varying dual-band swept whoosh (low + mid band blended across envelope)
-    sos_low = signal.butter(3, [220.0 / (sr / 2.0), 1100.0 / (sr / 2.0)], btype="band", output="sos")
-    sos_hi = signal.butter(3, [900.0 / (sr / 2.0), 3600.0 / (sr / 2.0)], btype="band", output="sos")
-    n_lo = signal.sosfilt(sos_low, noise)
-    n_hi = signal.sosfilt(sos_hi, noise)
-    u = np.linspace(0.0, 1.0, n, dtype=np.float32)
-    sweep = (1.0 - u) * n_lo + u * n_hi
-    env = np.sin(np.pi * u) ** 1.7
-    out = sweep * env
-    peak = max(1e-5, float(np.max(np.abs(out))))
-    return (out / peak * 0.32).astype(np.float32)
+def _load_sfx_asset(filename: str) -> np.ndarray:
+    path = SFX_DIR / filename
+    if not path.exists():
+        raise FileNotFoundError(
+            f"Missing real cinematic SFX asset: {path}. "
+            "Expected whoosh.wav, boom.wav, tick.wav, and ambient_bed.wav inside assets/sfx/."
+        )
+    return load_audio_mono_44k(path)
 
 
-def synth_tick_sfx(sr: int = AUDIO_SR) -> np.ndarray:
-    dur = 0.075
-    n = int(dur * sr)
-    t = np.arange(n, dtype=np.float32) / float(sr)
-    # Clean crisp documentary pop/tick transient
-    body = np.sin(2.0 * np.pi * (1450.0 - 700.0 * t / dur) * t) * np.exp(-t * 68.0)
-    click = np.sin(2.0 * np.pi * 3200.0 * t) * np.exp(-t * 210.0) * 0.35
-    out = body + click
-    peak = max(1e-5, float(np.max(np.abs(out))))
-    return (out / peak * 0.22).astype(np.float32)
+def _loop_with_crossfade(arr: np.ndarray, target_len: int, fade_s: float = 2.4) -> np.ndarray:
+    """Seamlessly loop ambient background music using equal-power crossfades."""
+    if len(arr) >= target_len:
+        return arr[:target_len].copy()
+    fade = min(int(fade_s * AUDIO_SR), max(1, len(arr) // 5))
+    out = np.zeros(target_len + len(arr), dtype=np.float32)
+    step = max(1, len(arr) - fade)
+    t_fade = np.linspace(0.0, np.pi / 2.0, fade, dtype=np.float32)
+    fin = np.sin(t_fade)
+    fout = np.cos(t_fade)
+
+    pos = 0
+    first = True
+    while pos < target_len:
+        chunk = arr.copy()
+        if not first:
+            chunk[:fade] *= fin
+            out[pos : pos + fade] *= fout
+        out[pos : pos + len(chunk)] += chunk
+        pos += step
+        first = False
+    return out[:target_len]
 
 
-def synth_boom_sfx(sr: int = AUDIO_SR) -> np.ndarray:
-    dur = 1.25
-    n = int(dur * sr)
-    t = np.arange(n, dtype=np.float32) / float(sr)
-    freq = 92.0 * np.exp(-t * 1.9) + 32.0
-    phase = 2.0 * np.pi * np.cumsum(freq) / float(sr)
-    boom = np.sin(phase) * np.exp(-t * 2.8)
-    env = np.minimum(1.0, t / 0.015)
-    out = boom * env
-    peak = max(1e-5, float(np.max(np.abs(out))))
-    return (out / peak * 0.42).astype(np.float32)
+def _apply_fade(arr: np.ndarray, fade_in_s: float, fade_out_s: float) -> np.ndarray:
+    out = arr.copy()
+    n = len(out)
+    fi = min(n // 2, int(fade_in_s * AUDIO_SR))
+    fo = min(n // 2, int(fade_out_s * AUDIO_SR))
+    if fi > 1:
+        out[:fi] *= np.linspace(0.0, 1.0, fi, dtype=np.float32)
+    if fo > 1:
+        out[-fo:] *= np.linspace(1.0, 0.0, fo, dtype=np.float32)
+    return out
+
+
+def _normalize_rms(arr: np.ndarray, target_rms: float, max_peak: float = 0.88) -> np.ndarray:
+    rms = float(np.sqrt(np.mean(arr ** 2)))
+    if rms < 1e-5:
+        return arr
+    scaled = arr * (target_rms / rms)
+    peak = float(np.max(np.abs(scaled)))
+    if peak > max_peak:
+        scaled *= max_peak / peak
+    return scaled.astype(np.float32)
 
 
 def build_mixed_master_audio(
     scenes: List[PreparedScene],
     total_duration: float,
     out_wav: Path,
-    drone_volume: float = 0.11,
+    bed_volume: float = 0.11,
 ) -> Path:
+    """Mix voiceover with real CC0 cinematic SFX & warm dark documentary music bed."""
     n_total = int(math.ceil(total_duration * AUDIO_SR)) + AUDIO_SR // 4
-    mix = synth_ambient_drone(n_total / float(AUDIO_SR), AUDIO_SR)[:n_total] * float(drone_volume)
+    exact_len = int(math.ceil(total_duration * AUDIO_SR))
 
-    sfx_whoosh = synth_whoosh_sfx()
-    sfx_tick = synth_tick_sfx()
-    sfx_boom = synth_boom_sfx()
+    ambient_raw = _load_sfx_asset("ambient_bed.wav")
+    sfx_whoosh = _normalize_rms(_load_sfx_asset("whoosh.wav"), target_rms=0.09, max_peak=0.38)
+    sfx_boom = _normalize_rms(_load_sfx_asset("boom.wav"), target_rms=0.14, max_peak=0.52)
+    sfx_tick = _normalize_rms(_load_sfx_asset("tick.wav"), target_rms=0.09, max_peak=0.30)
+
+    # Loop ambient bed seamlessly at warm low level (10–12% under narration)
+    ambient_bed = _loop_with_crossfade(ambient_raw, n_total, fade_s=2.4)
+    ambient_bed = _normalize_rms(ambient_bed, target_rms=0.18, max_peak=0.75)
+    ambient_bed = _apply_fade(ambient_bed, fade_in_s=1.4, fade_out_s=2.6)
+    mix = ambient_bed * clamp(bed_volume, 0.04, 0.25)
 
     def _add(start_s: float, clip_arr: np.ndarray, gain: float = 1.0) -> None:
         i0 = max(0, int(start_s * AUDIO_SR))
@@ -774,43 +774,68 @@ def build_mixed_master_audio(
         i1 = min(n_total, i0 + len(clip_arr))
         mix[i0:i1] += clip_arr[: i1 - i0] * gain
 
-    # Opening hook boom
-    _add(0.05, sfx_boom, 0.85)
+    # Subtle cinematic opening sub-bass impact
+    _add(0.05, sfx_boom, 0.72)
 
     for sc in scenes:
         vo = load_audio_mono_44k(sc.audio_path)
-        vo_peak = float(np.max(np.abs(vo)))
-        if vo_peak > 1e-4:
-            # Gentle normalization so every Gemini scene matches loudness cleanly
-            vo = vo / vo_peak * 0.86
+        vo = _normalize_rms(vo, target_rms=0.18, max_peak=0.88)
+        vo = _apply_fade(vo, fade_in_s=0.025, fade_out_s=0.06)
         _add(sc.start_time + sc.lead_in, vo, 1.0)
 
         for b in sc.beats:
             if b.is_scene_start and sc.index > 0:
-                _add(max(0.0, b.start_time - 0.12), sfx_whoosh, 0.78)
+                _add(max(0.0, b.start_time - 0.16), sfx_whoosh, 0.70)
             elif not b.is_scene_start:
-                _add(max(0.0, b.start_time - 0.08), sfx_whoosh, 0.42)
+                # Subtle soft air sweep on rapid micro-cuts
+                _add(max(0.0, b.start_time - 0.12), sfx_whoosh, 0.34)
 
             if b.layout == "stat_counter":
-                _add(b.start_time + 0.10, sfx_tick, 0.90)
+                _add(b.start_time + 0.08, sfx_tick, 0.65)
                 if b.data.get("boom"):
-                    _add(b.start_time, sfx_boom, 0.70)
+                    _add(b.start_time, sfx_boom, 0.58)
             elif b.layout == "evidence_card":
-                _add(b.start_time + 0.35, sfx_tick, 0.65)
-            elif b.data.get("boom"):
-                _add(b.start_time, sfx_boom, 0.75)
+                _add(b.start_time + 0.28, sfx_tick, 0.48)
+            elif b.data.get("boom") and not (b.is_scene_start and sc.index == 0):
+                _add(b.start_time, sfx_boom, 0.62)
 
-    # Soft limiter for crisp loudness without clipping
-    mix = np.tanh(mix * 1.08) * 0.94
-    mix = mix[: int(math.ceil(total_duration * AUDIO_SR))]
-    # Convert to stereo 16-bit WAV
+    # Soft safety limiter before FFmpeg broadcast loudnorm mastering pass
+    mix = np.tanh(mix * 1.02) * 0.94
+    mix = mix[:exact_len]
+    tmp_wav = out_wav.with_name(out_wav.stem + "_pre.wav")
     pcm = np.clip(mix * 32767.0, -32767, 32767).astype(np.int16)
     stereo = np.column_stack((pcm, pcm)).ravel()
-    with wave.open(str(out_wav), "wb") as wf:
+    with wave.open(str(tmp_wav), "wb") as wf:
         wf.setnchannels(2)
         wf.setsampwidth(2)
         wf.setframerate(AUDIO_SR)
         wf.writeframes(stereo.tobytes())
+
+    # Broadcast LUFS normalization (-16 LUFS, true peak -1.5 dBTP) for clean mobile/headphone playback
+    try:
+        subprocess.run(
+            [
+                "ffmpeg",
+                "-y",
+                "-v",
+                "error",
+                "-i",
+                str(tmp_wav),
+                "-af",
+                "loudnorm=I=-16:TP=-1.5:LRA=11",
+                "-ar",
+                str(AUDIO_SR),
+                "-ac",
+                "2",
+                "-sample_fmt",
+                "s16",
+                str(out_wav),
+            ],
+            check=True,
+        )
+        tmp_wav.unlink(missing_ok=True)
+    except Exception:
+        tmp_wav.replace(out_wav)
     return out_wav
 
 
@@ -1630,10 +1655,12 @@ def prepare_timeline(
     mock_audio: bool,
 ) -> Tuple[List[PreparedScene], List[PreparedBeat], float]:
     cache_dir.mkdir(parents=True, exist_ok=True)
-    voice = voice_override or str(script.get("voice", "Charon"))
+    default_voice = voice_override or str(script.get("voice", DEFAULT_NARRATOR_VOICE)).strip() or DEFAULT_NARRATOR_VOICE
+    persona_prompt = str(script.get("narrator_persona", LOCKED_PERSONA_PROMPT)).strip() or LOCKED_PERSONA_PROMPT
     tts_model = model_override or str(script.get("tts_model", "gemini-3.8-flash-tts"))
     default_lead_in = float(script.get("lead_in_seconds", 0.25))
     default_lead_out = float(script.get("lead_out_seconds", 0.35))
+    max_beat_dur = float(script.get("max_beat_duration", 4.0))
 
     scenes_raw = script.get("scenes", [])
     if not scenes_raw:
@@ -1645,19 +1672,24 @@ def prepare_timeline(
     all_beats: List[PreparedBeat] = []
     cursor = 0.0
 
+    alt_moves = ("punch_in", "pan_right", "pan_left", "zoom_out", "pan_up")
+
     for idx, sc in enumerate(scenes_raw):
         sid = sc.get("id", f"scene_{idx + 1:02d}")
         narration = str(sc.get("narration", "")).strip()
         if not narration:
             raise ValueError(f"Scene '{sid}' missing narration")
         spoken = str(sc.get("spoken", "")).strip() or narration
-        voice_dir = str(sc.get("voice_direction", script.get("default_voice_direction", "deep dramatic documentary narrator"))).strip()
+        # Per-scene optional "speaker" override (e.g., "Kore" or "Puck" for a quote); otherwise always default narrator ("Charon")
+        scene_voice = voice_override or str(sc.get("speaker", default_voice)).strip() or default_voice
+        voice_dir = str(sc.get("voice_direction", script.get("default_voice_direction", "measured, authoritative tone"))).strip()
+        style_prompt = build_locked_style_prompt(scene_voice, default_voice, voice_dir, persona_prompt)
 
-        print(f"[{idx + 1}/{len(scenes_raw)}] {sid} | voice={voice} | style='{voice_dir[:48]}'")
+        print(f"[{idx + 1}/{len(scenes_raw)}] {sid} | speaker={scene_voice} | dir='{voice_dir[:44]}'")
         wav_path, audio_dur = generate_scene_audio(
             spoken_text=spoken,
-            voice=voice,
-            voice_direction=voice_dir,
+            voice=scene_voice,
+            style_prompt=style_prompt,
             model_name=tts_model,
             cache_dir=cache_dir,
             no_cache=no_cache,
@@ -1685,10 +1717,40 @@ def prepare_timeline(
         raw_beats = sc.get("beats") or build_default_beats_from_scene(sc, scene_dur)
         weights = [max(0.4, float(b.get("weight", 1.0))) for b in raw_beats]
         w_sum = sum(weights)
-        local_off = 0.0
 
-        for bi, (bdata, bw) in enumerate(zip(raw_beats, weights)):
+        # Expand any beat > max_beat_dur (4.0s) into crisp alternating sub-cuts so nothing sits static
+        expanded_beats: List[Tuple[Dict[str, Any], float]] = []
+        for bdata, bw in zip(raw_beats, weights):
             bdur = (bw / w_sum) * scene_dur
+            if bdur > max_beat_dur:
+                parts = int(math.ceil(bdur / max_beat_dur))
+                sub_dur = bdur / parts
+                for pi in range(parts):
+                    sub = dict(bdata)
+                    if pi > 0:
+                        # Alternate camera direction & flip split side so the cut feels fresh
+                        base_lay = str(bdata.get("layout", "full_image_zoom")).lower()
+                        if base_lay == "split_screen":
+                            sub["side"] = "left" if str(bdata.get("side", "left")).lower() == "right" else "right"
+                            sub["camera_move"] = alt_moves[(pi + 1) % len(alt_moves)]
+                        elif base_lay == "full_image_zoom":
+                            sub["camera_move"] = alt_moves[(pi + idx) % len(alt_moves)]
+                            sub["start_zoom"] = 1.06
+                            sub["end_zoom"] = 1.22
+                        else:
+                            # On long stat/evidence beats, cut out to a dynamic zoom on the image then return
+                            if pi % 2 == 1 and bdata.get("image_url"):
+                                sub["layout"] = "full_image_zoom"
+                                sub["camera_move"] = alt_moves[(pi + 2) % len(alt_moves)]
+                                sub["headline"] = ""
+                                sub["kicker"] = bdata.get("kicker", "")
+                                sub["boom"] = False
+                    expanded_beats.append((sub, sub_dur))
+            else:
+                expanded_beats.append((bdata, bdur))
+
+        local_off = 0.0
+        for bi, (bdata, bdur) in enumerate(expanded_beats):
             layout = str(bdata.get("layout", "full_image_zoom")).lower()
             img_url = str(bdata.get("image_url", sc.get("image_url", ""))).strip()
             is_dim = layout in ("stat_counter", "evidence_card")
@@ -1714,7 +1776,8 @@ def prepare_timeline(
             all_beats.append(pb)
             local_off += bdur
 
-        print(f"  [BEATS] {len(ps.beats)} micro-cuts (~{scene_dur / max(1, len(ps.beats)):.1f}s avg/beat)")
+        max_seen = max(b.duration for b in ps.beats)
+        print(f"  [BEATS] {len(ps.beats)} micro-cuts (avg {scene_dur / len(ps.beats):.2f}s, max {max_seen:.2f}s)")
         scenes.append(ps)
         cursor += scene_dur
 
@@ -1741,7 +1804,7 @@ def render_documentary(
     theme = resolve_theme(script.get("theme", "night"))
     out_w, out_h = parse_resolution(resolution_override or script.get("resolution", [1280, 720]))
     fps = int(fps_override or script.get("fps", 24))
-    drone_vol = float(script.get("ambient_drone_volume", 0.11))
+    bed_vol = float(script.get("ambient_bed_volume", script.get("ambient_drone_volume", 0.11)))
 
     print(
         f"=== Rendering '{title}' | {out_w}x{out_h} @ {fps}fps | "
@@ -1760,9 +1823,9 @@ def render_documentary(
     )
     print(f"Total runtime: {total_duration:.2f}s ({total_duration / 60:.2f} min) | {len(scenes)} scenes | {len(all_beats)} micro-cuts")
 
-    print("Synthesizing procedural SFX & dark ambient drone...")
+    print("Mixing narration with real CC0 SFX & dark ambient bed (assets/sfx/, -16 LUFS)...")
     mixed_wav = work_dir / "mixed_master_audio.wav"
-    build_mixed_master_audio(scenes, total_duration, mixed_wav, drone_volume=drone_vol)
+    build_mixed_master_audio(scenes, total_duration, mixed_wav, bed_volume=bed_vol)
 
     base_backdrop = make_theme_backdrop(out_w, out_h, theme)
     vignette_mask = make_vignette_mask(out_w, out_h)
