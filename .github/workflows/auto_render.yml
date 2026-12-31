@@ -1,0 +1,76 @@
+name: Auto-Render Documentary Video
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "script.json"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  render-and-release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install FFmpeg and typography fonts
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg fonts-liberation fonts-dejavu-core
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install edge-tts moviepy Pillow numpy
+
+      - name: Read title & prepare release metadata
+        id: meta
+        run: |
+          python - <<'EOF'
+          import json, os, re, datetime
+          data = json.loads(open("script.json", encoding="utf-8").read())
+          title = data.get("title", "Documentary Video").strip()
+          slug = re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-") or "video"
+          ts = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%d-%H%M%S")
+          tag = f"{slug}-{ts}"
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
+              fh.write(f"title={title}\n")
+              fh.write(f"tag={tag}\n")
+              fh.write(f"slug={slug}\n")
+          EOF
+
+      - name: Render documentary video (Zero-API)
+        run: |
+          python render_video.py --script script.json --output output.mp4
+
+      - name: Verify output video
+        run: |
+          test -s output.mp4
+          ffprobe -v error -show_entries format=duration,size -of default=noprint_wrappers=1 output.mp4
+
+      - name: Publish GitHub Release with output.mp4
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: "${{ steps.meta.outputs.title }}"
+          body: |
+            Automatically rendered from `script.json` with zero external LLM APIs (`edge-tts` + `Pillow` + `MoviePy` + `FFmpeg`).
+
+            Download **`output.mp4`** below to watch or save on your phone.
+          files: output.mp4
+          draft: false
+          prerelease: false
+          make_latest: "true"

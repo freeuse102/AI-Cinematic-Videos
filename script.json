@@ -1,0 +1,201 @@
+{
+  "title": "How the Titanic Sank",
+  "subtitle": "The 160 Minutes That Shook the World · April 14–15, 1912",
+  "theme": "slate",
+  "resolution": [1280, 720],
+  "fps": 24,
+  "voice": "en-US-ChristopherNeural",
+  "voice_rate": "-2%",
+  "voice_pitch": "+0Hz",
+  "lead_in_seconds": 0.4,
+  "lead_out_seconds": 0.6,
+  "transition_duration": 0.6,
+  "scenes": [
+    {
+      "id": "scene_01_intro",
+      "chapter": "BELFAST · 1909–1912",
+      "badge": "ARCHIVE DOSSIER 01",
+      "visual_type": "photo_hero",
+      "narration": "In nineteen twelve, the RMS Titanic was hailed as the greatest feat of maritime engineering ever built. At eight hundred eighty-two feet long, she carried two thousand two hundred twenty-four souls across the Atlantic—and newspapers whispered a dangerous promise: she was practically unsinkable.",
+      "image_url": "https://upload.wikimedia.org/wikipedia/commons/e/e1/Titanic_under_construction.jpg",
+      "image_credit": "Wikimedia Commons · Public Domain (1912)",
+      "camera": {
+        "movement": "zoom_in",
+        "start_zoom": 1.0,
+        "end_zoom": 1.16
+      },
+      "kinetic_text": {
+        "kicker": "APRIL 1912",
+        "headline": "HOW THE TITANIC SANK",
+        "subtext": "882 FT · 46,328 GROSS TONS · 16 WATERTIGHT COMPARTMENTS",
+        "style": "fade_up"
+      },
+      "transition": "dip_to_black"
+    },
+    {
+      "id": "scene_02_departure",
+      "chapter": "APRIL 10, 1912 · SOUTHAMPTON",
+      "badge": "MAIDEN VOYAGE",
+      "visual_type": "photo_ken_burns",
+      "narration": "On April tenth, nineteen twelve, Titanic steamed out of Southampton bound for New York. She had sixteen watertight compartments designed to keep her afloat even if four of them flooded completely. On paper, the margin of safety looked unbreakable.",
+      "image_url": "https://upload.wikimedia.org/wikipedia/commons/f/fd/RMS_Titanic_3.jpg",
+      "image_credit": "Francis Godolphin Osbourne Stuart · Public Domain (1912)",
+      "camera": {
+        "movement": "pan_right",
+        "start_zoom": 1.08,
+        "end_zoom": 1.18
+      },
+      "kinetic_text": {
+        "kicker": "DESIGN MARGIN",
+        "stat": "4 / 16",
+        "stat_label": "COMPARTMENTS COULD FLOOD",
+        "subtext": "Bulkheads did not seal at the top—they ended at E Deck",
+        "style": "stamp"
+      },
+      "transition": "crossfade"
+    },
+    {
+      "id": "scene_03_warnings",
+      "chapter": "APRIL 14, 1912 · DAYTIME",
+      "badge": "ICE WARNINGS",
+      "visual_type": "photo_ken_burns",
+      "narration": "Throughout Sunday, April fourteenth, Captain Edward Smith received at least six wireless warnings of drifting pack ice and towering icebergs dead ahead. Yet Titanic maintained nearly full cruising speed of twenty-two knots in calm, moonless darkness—trusting lookouts without binoculars to spot danger in time.",
+      "image_url": "https://upload.wikimedia.org/wikipedia/commons/c/cd/Edward_J._Smith.jpg",
+      "image_credit": "The New York Times Archive · Public Domain (1912)",
+      "camera": {
+        "movement": "zoom_in",
+        "start_zoom": 1.02,
+        "end_zoom": 1.15
+      },
+      "kinetic_text": {
+        "kicker": "CRUISING SPEED",
+        "stat": "22.5 KTS",
+        "stat_label": "SIX ICE WARNINGS RECEIVED",
+        "subtext": "Flat calm sea · No moon · Freezing air (−2°C)",
+        "style": "slide_left"
+      },
+      "transition": "crossfade"
+    },
+    {
+      "id": "scene_04_collision",
+      "chapter": "11:40 PM · 41°43′N 49°56′W",
+      "badge": "FATAL IMPACT",
+      "visual_type": "photo_ken_burns",
+      "narration": "At eleven forty PM, lookout Frederick Fleet spotted a dark mass straight ahead and rang the bell three times. First Officer Murdoch ordered hard a-starboard and full astern. In thirty-seven agonizing seconds, the starboard bow brushed past the iceberg—popping steel rivets and opening narrow seams across six compartments, two more than Titanic could survive.",
+      "image_url": "https://upload.wikimedia.org/wikipedia/commons/5/5d/Titanic_iceberg.jpg",
+      "image_credit": "SS Prinz Adalbert Steward · Public Domain (April 15, 1912)",
+      "camera": {
+        "movement": "pan_left",
+        "start_zoom": 1.06,
+        "end_zoom": 1.18
+      },
+      "kinetic_text": {
+        "kicker": "11:40 PM · IMPACT",
+        "stat": "6 / 16",
+        "stat_label": "COMPARTMENTS BREACHED",
+        "subtext": "37 seconds from sighting to glancing collision",
+        "style": "stamp",
+        "accent": "crimson"
+      },
+      "transition": "crossfade"
+    },
+    {
+      "id": "scene_05_timeline_chart",
+      "chapter": "11:40 PM – 2:20 AM · THE FLOODING",
+      "badge": "ENGINEERING ANALYSIS",
+      "visual_type": "chart_line",
+      "narration": "Because the watertight bulkheads were not capped at the ceiling, water spilled over the top of each wall like an ice cube tray filling row by row. As the bow sank heavier into the North Atlantic, the angle steepened past ten degrees—until the hull could no longer carry its own immense weight.",
+      "image_url": "https://upload.wikimedia.org/wikipedia/commons/5/5d/Titanic_side_plan_annotated_English.png",
+      "image_credit": "Engineering Journal (1911) · Wikimedia Commons · Public Domain",
+      "camera": {
+        "movement": "zoom_out",
+        "start_zoom": 1.16,
+        "end_zoom": 1.04
+      },
+      "chart": {
+        "title": "THE 160-MINUTE SINKING CURVE",
+        "subtitle": "Estimated cumulative bow tilt & immersion progression (April 14–15, 1912)",
+        "unit": "%",
+        "points": [
+          {"label": "11:40 PM", "value": 2, "note": "Impact"},
+          {"label": "12:15 AM", "value": 18, "note": "Distress calls"},
+          {"label": "12:45 AM", "value": 34, "note": "First boat lowered"},
+          {"label": "1:30 AM", "value": 58, "note": "Bow submerged"},
+          {"label": "2:05 AM", "value": 76, "note": "Final boats"},
+          {"label": "2:17 AM", "value": 92, "note": "Hull fractures"},
+          {"label": "2:20 AM", "value": 100, "note": "Stern disappears"}
+        ]
+      },
+      "transition": "crossfade"
+    },
+    {
+      "id": "scene_06_lifeboats_chart",
+      "chapter": "12:45 AM – 2:05 AM · EVACUATION",
+      "badge": "LIFEBOAT SHORTAGE",
+      "visual_type": "chart_bar",
+      "narration": "Worse still, Titanic carried only twenty lifeboats—enough for one thousand one hundred seventy-eight people, barely over half of everyone on board. Confusion and reluctance meant early boats launched half empty. In the end, only seven hundred ten people survived, leaving one thousand five hundred fourteen dead in minus-two-degree water.",
+      "image_url": "https://upload.wikimedia.org/wikipedia/commons/a/a2/Titanic_lifeboat.jpg",
+      "image_credit": "U.S. National Archives / Wikimedia Commons · Public Domain",
+      "camera": {
+        "movement": "pan_up",
+        "start_zoom": 1.06,
+        "end_zoom": 1.15
+      },
+      "chart": {
+        "title": "SOULS ABOARD VS. SURVIVAL REALITY",
+        "subtitle": "Why outdated 1894 maritime rules sealed 1,514 fates",
+        "max_value": 2400,
+        "bars": [
+          {"label": "Total Aboard", "value": 2224, "color": "amber", "note": "Passengers & Crew"},
+          {"label": "Lifeboat Capacity", "value": 1178, "color": "slate", "note": "20 boats total (53%)"},
+          {"label": "Survivors Rescued", "value": 710, "color": "teal", "note": "Picked up by Carpathia"},
+          {"label": "Lives Lost", "value": 1514, "color": "crimson", "note": "Mostly hypothermia"}
+        ]
+      },
+      "transition": "crossfade"
+    },
+    {
+      "id": "scene_07_breakup",
+      "chapter": "2:17 AM – 2:20 AM · FINAL MINUTES",
+      "badge": "DISINTEGRATION",
+      "visual_type": "photo_ken_burns",
+      "narration": "At two seventeen AM, the lights flickered and died. The immense leverage of the flooded bow lifted the stern skyward until the steel hull fractured amidships near the third funnel. Three minutes later, at two twenty AM, the stern slipped silently beneath the Atlantic—less than three hours after striking the ice.",
+      "image_url": "https://upload.wikimedia.org/wikipedia/commons/6/6e/St%C3%B6wer_Titanic.jpg",
+      "image_credit": "Willy Stöwer · Die Gartenlaube · Public Domain (1912)",
+      "camera": {
+        "movement": "zoom_in",
+        "start_zoom": 1.0,
+        "end_zoom": 1.2
+      },
+      "kinetic_text": {
+        "kicker": "2:20 AM · APRIL 15, 1912",
+        "stat": "2H 40M",
+        "stat_label": "FROM IMPACT TO ABYSS",
+        "subtext": "Rested 12,500 ft below · Undiscovered for 73 years",
+        "style": "stamp"
+      },
+      "transition": "dip_to_black"
+    },
+    {
+      "id": "scene_08_legacy",
+      "chapter": "APRIL 16, 1912 · THE AFTERMATH",
+      "badge": "MARITIME LAW",
+      "visual_type": "photo_ken_burns",
+      "narration": "The morning headlines stunned the globe. Out of the tragedy came the International Convention for the Safety of Life at Sea—mandating enough lifeboats for every person aboard, twenty-four-hour radio watches, and the International Ice Patrol. Over a century later, Titanic remains a timeless warning against hubris.",
+      "image_url": "https://upload.wikimedia.org/wikipedia/commons/0/04/Titanic-NYT.jpg",
+      "image_credit": "The New York Times · Public Domain (April 16, 1912)",
+      "camera": {
+        "movement": "zoom_out",
+        "start_zoom": 1.15,
+        "end_zoom": 1.02
+      },
+      "kinetic_text": {
+        "kicker": "LEGACY OF 1912",
+        "headline": "SOLAS 1914",
+        "subtext": "100% lifeboat capacity · 24/7 radio watch · Ice Patrol",
+        "style": "fade_up"
+      },
+      "transition": "dip_to_black"
+    }
+  ]
+}

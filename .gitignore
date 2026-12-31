@@ -1,0 +1,6 @@
+.render_cache/
+__pycache__/
+*.pyc
+output.mp4
+preview_frames/
+.DS_Store
